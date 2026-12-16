@@ -151,4 +151,12 @@ class SlotCheckTest {
             ),
         )
     }
+
+    @Test
+    fun `an answer that travels the other way is caught`() {
+        assertTrue(SlotCheck.hasConflictingDirection("my train ticket to chandigarh", "The ticket from Chandigarh (CDG) to New Delhi (NDLS) is for 3 Aug."))
+        assertTrue(SlotCheck.hasConflictingDirection("train from new delhi", "Your train to Delhi is on 3 Aug."))
+        assertFalse(SlotCheck.hasConflictingDirection("my train ticket to chandigarh", "Your ticket from New Delhi to Chandigarh is for 6 Nov."))
+        assertFalse(SlotCheck.hasConflictingDirection("when do I have to pay rent", "The rent from Ramesh is due on the 1st."))
+    }
 }

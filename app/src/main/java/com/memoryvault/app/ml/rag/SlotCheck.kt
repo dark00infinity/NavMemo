@@ -80,6 +80,19 @@ object SlotCheck {
     }
 
     /**
+     * Whether [answer] travels the other way: the question asks for something "to Chandigarh" and the answer is about
+     * something "from Chandigarh" and never says "to" it, or the reverse.
+     */
+    fun hasConflictingDirection(question: String, answer: String): Boolean {
+        fun places(text: String, way: String) = Regex("(?<![\\p{L}])$way\\s+(?:the\\s+|new\\s+)?([\\p{L}]{3,})", RegexOption.IGNORE_CASE)
+            .findAll(text).map { it.groupValues[1].lowercase(Locale.ROOT) }.toSet()
+        val answerTo = places(answer, "to")
+        val answerFrom = places(answer, "from")
+        return places(question, "to").any { it in answerFrom && it !in answerTo } ||
+            places(question, "from").any { it in answerTo && it !in answerFrom }
+    }
+
+    /**
      * Zero-latency deterministic slot inference from obvious question keywords so factual
      * grounding & slot-type verification can run on every answer without waiting for a second LLM call.
      */

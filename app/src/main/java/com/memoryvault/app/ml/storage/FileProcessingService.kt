@@ -150,81 +150,7 @@ class FileProcessingService @Inject constructor(
                 captionPrefs.edit().putBoolean(captionAttemptKey(memory), true).apply()
             }
 
-            // Combine extracted text, visual description, and user note for better retrieval
-            val combinedText = buildString {
-                if (extractedText.isNotBlank()) {
-                    append(extractedText)
-                }
-                if (imageCaption.isNotBlank()) {
-                    if (isNotEmpty()) append("\n\n")
-                    append("Photo: $imageCaption")
-                }
-                if (memory.userNote.isNotBlank()) {
-                    if (isNotEmpty()) append("\n\n")
-                    append("User Note: ${memory.userNote}")
-                }
-            }
-
-            val chunks = chunker.chunk(combinedText, memoryId)
-            // Embedding generation is the slow part (ML inference) — do it before
-            // opening a transaction so the transaction only covers fast DB writes.
-            // The title helps a chunk be found by meaning ("flight ticket" for a question about
-            // flying); it is only part of what is embedded, the stored chunk text stays as written.
-            val label = TitleLabel.of(memory.title.ifBlank { memory.filename })
-            val embeddings = if (chunks.isNotEmpty()) {
-                embeddingService.embedLabelled(chunks.map { if (label.isEmpty()) it.text else "$label. ${it.text}" })
-            } else {
-                emptyList()
-            }
-
-            val ocrText = if (memory.type == com.memoryvault.app.core.domain.model.MemoryType.IMAGE) extractedText else ""
-            val finalExtractedText = if (memory.type == com.memoryvault.app.core.domain.model.MemoryType.IMAGE) imageCaption else extractedText
-
-            // Chunks, embeddings, and the READY status must land together — a crash
-            // partway through used to leave chunks/embeddings committed with the
-            // memory still stuck in PROCESSING (or vice versa).
-            //
-            // The item may have been deleted while the text was being read and embedded. The check
-            // is made inside the transaction, which writers take one at a time, so a deletion
-            // either completed before it (and nothing is written) or waits until after.
-            val written = database.withTransaction {
-                if (memoryRepository.getMemoryById(memoryId) == null) return@withTransaction false
-                chunkDao.deleteChunksForFile(memoryId)
-                if (chunks.isNotEmpty()) {
-                    val entities = chunks.map { it.toEntity() }
-                    chunkDao.insertChunks(entities)
-                    chunkDates.index(entities)
-                    chunks.zip(embeddings).forEach { (chunk, embedding) ->
-                        vectorStore.insert(chunk.id, memoryId, chunk.text, embedding.vector, embedding.modelId, indexNow = false)
-                    }
-                }
-                memoryRepository.updateMemory(
-                    memory.copy(
-                        status = MemoryStatus.READY,
-                        ocrText = ocrText,
-                        extractedText = finalExtractedText,
-                        chunkIds = chunks.map { it.id },
-                        chunkerVersion = chunker.version,
-                    ),
-                )
-                true
-            }
-            // The in-memory index follows the database only once the transaction has committed. A search in between
-            // may still find an old vector; it is dropped because its chunk is gone (see VectorStore.search).
-            if (written) {
-                vectorStore.deleteByFileId(memoryId)
-                chunks.zip(embeddings).forEach { (chunk, embedding) ->
-                    vectorStore.addToIndex(chunk.id, memoryId, embedding.vector, embedding.modelId)
-                }
-                ocrLayout?.let { ocrBoxStore?.save(memoryId, it) }
-                val capturedAt = memory.capturedDate.takeIf { it > 0L } ?: memory.uploadDate
-                try {
-                    factLedger?.indexMemory(memoryId, combinedText, capturedAt, useLlm = false)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-            }
+            store(memory, extractedText, imageCaption, ocrLayout)
             attempts.end(memoryId)
         } catch (e: CancellationException) {
             // Superseded by a newer run for the same memory (e.g. a note was just saved):
@@ -237,6 +163,137 @@ class FileProcessingService @Inject constructor(
             // The item is too much for this phone's memory; what was allocated for it is free again by now.
             giveUp(UserMessage.PROCESSING_FAILED)
         }
+    }
+
+    /**
+     * Cuts the text of [memory] into chunks, embeds them and puts them in place of the old ones in one transaction. With
+     * [onlyIfUnchanged] nothing is written when the item was edited in the meantime.
+     */
+    private suspend fun store(
+        memory: com.memoryvault.app.core.domain.model.MemoryItem,
+        extractedText: String,
+        imageCaption: String,
+        ocrLayout: com.memoryvault.app.ml.ocr.OcrLayoutResult?,
+        onlyIfUnchanged: Boolean = false,
+    ) {
+        val memoryId = memory.id
+        // Combine extracted text, visual description, and user note for better retrieval
+        val combinedText = buildString {
+            if (extractedText.isNotBlank()) {
+                append(extractedText)
+            }
+            if (imageCaption.isNotBlank()) {
+                if (isNotEmpty()) append("\n\n")
+                append("Photo: $imageCaption")
+            }
+            if (memory.userNote.isNotBlank()) {
+                if (isNotEmpty()) append("\n\n")
+                append("User Note: ${memory.userNote}")
+            }
+        }
+
+        val chunks = chunker.chunk(combinedText, memoryId)
+        // Embedding generation is the slow part (ML inference) — do it before
+        // opening a transaction so the transaction only covers fast DB writes.
+        // The title helps a chunk be found by meaning ("flight ticket" for a question about
+        // flying); it is only part of what is embedded, the stored chunk text stays as written.
+        val label = TitleLabel.of(memory.title.ifBlank { memory.filename })
+        val embeddings = if (chunks.isNotEmpty()) {
+            embeddingService.embedLabelled(chunks.map { if (label.isEmpty()) it.text else "$label. ${it.text}" })
+        } else {
+            emptyList()
+        }
+
+        val ocrText = if (memory.type == com.memoryvault.app.core.domain.model.MemoryType.IMAGE) extractedText else ""
+        val finalExtractedText = if (memory.type == com.memoryvault.app.core.domain.model.MemoryType.IMAGE) imageCaption else extractedText
+
+        // Chunks, embeddings, and the READY status must land together — a crash
+        // partway through used to leave chunks/embeddings committed with the
+        // memory still stuck in PROCESSING (or vice versa).
+        //
+        // The item may have been deleted while the text was being read and embedded. The check
+        // is made inside the transaction, which writers take one at a time, so a deletion
+        // either completed before it (and nothing is written) or waits until after.
+        val written = database.withTransaction {
+            val current = memoryRepository.getMemoryById(memoryId) ?: return@withTransaction false
+            if (onlyIfUnchanged && current != memory) return@withTransaction false
+            chunkDao.deleteChunksForFile(memoryId)
+            if (chunks.isNotEmpty()) {
+                val entities = chunks.map { it.toEntity() }
+                chunkDao.insertChunks(entities)
+                chunkDates.index(entities)
+                chunks.zip(embeddings).forEach { (chunk, embedding) ->
+                    vectorStore.insert(chunk.id, memoryId, chunk.text, embedding.vector, embedding.modelId, indexNow = false)
+                }
+            }
+            memoryRepository.updateMemory(
+                memory.copy(
+                    status = MemoryStatus.READY,
+                    ocrText = ocrText,
+                    extractedText = finalExtractedText,
+                    chunkIds = chunks.map { it.id },
+                    chunkerVersion = chunker.version,
+                ),
+            )
+            true
+        }
+        // The in-memory index follows the database only once the transaction has committed. A search in between
+        // may still find an old vector; it is dropped because its chunk is gone (see VectorStore.search).
+        if (written) {
+            vectorStore.deleteByFileId(memoryId)
+            chunks.zip(embeddings).forEach { (chunk, embedding) ->
+                vectorStore.addToIndex(chunk.id, memoryId, embedding.vector, embedding.modelId)
+            }
+            ocrLayout?.let { ocrBoxStore?.save(memoryId, it) }
+            val capturedAt = memory.capturedDate.takeIf { it > 0L } ?: memory.uploadDate
+            try {
+                factLedger?.indexMemory(memoryId, combinedText, capturedAt, useLlm = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private val rereadPrefs by lazy { context.getSharedPreferences(REREAD_PREFS, Context.MODE_PRIVATE) }
+
+    /**
+     * Reads photos saved before text was kept in rows (R3.26) once more: their text lists the columns of a ticket or a bill
+     * apart from each other, so nothing can tell which label, station or price belongs together. Saved text boxes alone do not
+     * mean it was read in rows: opening an old photo saves them too, so their text has to be the text of the item. A photo keeps the text it has unless the new reading succeeds and holds about as much. Each photo is tried once,
+     * newest first; an interrupted run goes on with the rest at the next start.
+     */
+    suspend fun rereadImagesWithoutRows() = withContext(Dispatchers.IO) {
+        val boxes = ocrBoxStore ?: return@withContext
+        val waiting = memoryRepository.getAllMemories().first()
+            .filter {
+                it.type == com.memoryvault.app.core.domain.model.MemoryType.IMAGE &&
+                    it.status == MemoryStatus.READY &&
+                    it.ocrText.isNotBlank() &&
+                    !rereadPrefs.getBoolean(it.id, false)
+            }
+            .sortedByDescending { it.capturedDate.takeIf { date -> date > 0L } ?: it.uploadDate }
+        for (memory in waiting) {
+            // Marked first, and written at once: a photo that takes the process down is not tried again at every start.
+            rereadPrefs.edit().putBoolean(memory.id, true).commit()
+            try {
+                if (boxes.get(memory.id)?.text != memory.ocrText) pacer.paced { reread(memory) }
+            } catch (e: CancellationException) {
+                rereadPrefs.edit().remove(memory.id).commit()
+                throw e
+            } catch (_: Exception) {
+                // The text it has stays.
+            } catch (_: OutOfMemoryError) {
+            }
+        }
+    }
+
+    private suspend fun reread(memory: com.memoryvault.app.core.domain.model.MemoryItem) {
+        val layout = ocrService.recognizeWithLayout(fileStorageRepository.readFile(memory.localPath))
+        val before = OcrTiling.readableCharacters(memory.ocrText)
+        if (OcrTiling.readableCharacters(layout.text) < before * MIN_SHARE_OF_OLD_TEXT) return
+        // A photo's description is kept in extractedText.
+        store(memory, layout.text, memory.extractedText, layout, onlyIfUnchanged = true)
     }
 
 
@@ -325,5 +382,7 @@ class FileProcessingService @Inject constructor(
         const val MIN_TEXT_CHARS_FOR_CAPTION = 25
         const val MAX_CAPTION_BACKFILL_PER_RUN = 10
         const val CAPTION_ATTEMPT_PREFS = "caption_backfill"
+        const val REREAD_PREFS = "row_layout_reread"
+        const val MIN_SHARE_OF_OLD_TEXT = 0.8
     }
 }

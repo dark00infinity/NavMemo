@@ -38,6 +38,7 @@ class RetrievalPipeline @Inject constructor(
     private val expander: QueryExpander,
     private val vocabulary: VocabularyIndex,
     private val factDao: FactDao? = null,
+    private val tripFinder: com.memoryvault.app.ml.facts.TripFinder? = null,
 ) {
 
     /** How many chunks go into the prompt for a question that names no date (set to five to measure the earlier behaviour). */
@@ -94,6 +95,7 @@ class RetrievalPipeline @Inject constructor(
     suspend fun retrieve(asked: String): RetrievalResult = withContext(Dispatchers.Default) {
         val question = QueryNormalizer.normalize(asked)
         val now = System.currentTimeMillis()
+        ticketAskedAbout(question, now)?.let { return@withContext it }
         val resolved = dateResolver.resolve(question, now)
         // With dates inside the items switched off (to measure the earlier behaviour) a future phrase is ignored, as it used to be.
         val mention = resolved?.takeUnless { !datesInItems && reachOf(it.range, now) == Reach.FUTURE }
@@ -229,7 +231,10 @@ class RetrievalPipeline @Inject constructor(
         // When a day is asked about and items were saved then, everything else is only support:
         // a couple of the best matches from other days. More than that is filler, and a small
         // model reading filler can answer from it ("saved 12 Aug" is not "12 days ago").
-        val inOrder = fused.map { it.first }
+        // "My flight ticket" is not answered by a train ticket, however alike the two read.
+        val otherMode = tripFinder?.idsOfOtherModes(question).orEmpty()
+            .flatMap { chunkDao.getChunksForFile(it) }.map { it.id }.toSet()
+        val inOrder = fused.map { it.first }.filter { it !in otherMode }
         val rankedIds = if (dateFocus.isEmpty()) {
             inOrder
         } else {
@@ -237,7 +242,7 @@ class RetrievalPipeline @Inject constructor(
             // Asked what falls in a coming period, items dated elsewhere would only invite a wrong answer.
             val supportCount = if (contentChunks.isNotEmpty() && (reach == Reach.FUTURE || (datedDocumentMatched && focusedInRange.isEmpty()))) 0 else MAX_OTHER_CHUNKS_WITH_DATE
             val elsewhere = inOrder.filter { it !in dateFocus }.take(supportCount)
-            fromThatDay + dateFocus.keys.filter { it !in fromThatDay.toSet() } + elsewhere
+            fromThatDay + dateFocus.keys.filter { it !in fromThatDay.toSet() && it !in otherMode } + elsewhere
         }
         // A question about a period that finds several dated items may be asking for the list of them ("which bills are due
         // this week"): then every one is needed, one chunk each, not the few best. Asking the model whether any question wants
@@ -405,6 +410,35 @@ class RetrievalPipeline @Inject constructor(
             several = several && chunks.size >= 2,
             itemNames = memories.associate { it.id to it.filename },
             datesChecked = contentChunks.isNotEmpty(),
+        )
+    }
+
+    /**
+     * A question about a detail of one journey ("which seat do I have to Chandigarh") is answered from that ticket alone, found
+     * by its route: beside other tickets with the same layout a small model picks the wrong one. Null for any other question.
+     */
+    private suspend fun ticketAskedAbout(question: String, now: Long): RetrievalResult? {
+        val trip = tripFinder?.find(question)?.best ?: return null
+        val stored = chunkDao.getChunksForFile(trip.memory.id).sortedBy { it.chunkIndex }.map { it.toDomain() }
+        val chunks = ContextSelector.select(
+            rankedIds = stored.map { it.id },
+            candidates = stored.associateBy { it.id },
+            maxChunks = topChunks,
+            charBudget = contextTokenBudget ?: CONTEXT_CHAR_BUDGET,
+            cost = if (contextTokenBudget != null) { chunk -> TokenEstimate.of(chunk.text) } else { chunk -> chunk.text.length },
+        )
+        if (chunks.isEmpty()) return null
+        val memories = listOf(trip.memory.toDomain())
+        val note = promptBuilder.tripNote(trip.mode, trip.origin, trip.destination, trip.dateMillis, trip.passengers, com.memoryvault.app.ml.facts.TripParser.seats(trip.memory.ocrText.ifBlank { trip.memory.extractedText }))
+        val words = listOfNotNull(trip.origin, trip.destination)
+        return RetrievalResult(
+            chunks = chunks,
+            sources = promptBuilder.buildSources(chunks, memories, words),
+            augmentedPrompt = promptBuilder.buildPrompt(question, chunks, memories, note, now),
+            evidence = promptBuilder.buildEvidence(question, chunks, memories, note, now),
+            highlightWords = words,
+            dateNote = note,
+            itemNames = memories.associate { it.id to it.filename },
         )
     }
 

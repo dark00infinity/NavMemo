@@ -53,6 +53,8 @@ class FactStore @Inject constructor(private val dao: FactDao) {
         }.orEmpty()
 
     private suspend fun supersedeOthers(fact: FactEntity, key: String) {
+        // Two documents that name no account or reference are not known to be about the same thing.
+        if (key.isBlank()) return
         for (other in dao.currentOfOthers(fact.docType, fact.role, fact.memoryId)) {
             val otherFacts = dao.forMemory(other.memoryId)
             val otherKey = KEY_ROLE_PRIORITY.firstNotNullOfOrNull { role ->

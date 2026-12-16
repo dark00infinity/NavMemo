@@ -25,6 +25,7 @@ class FactQueryEngine @Inject constructor(
     private val factDao: FactDao,
     private val memoryDao: MemoryDao,
     private val dateResolver: DateResolver? = null,
+    private val tripFinder: TripFinder? = null,
 ) {
 
     enum class QueryKind { SUM, COMPARE, COUNT, OVERDUE, LOOKUP }
@@ -55,7 +56,7 @@ class FactQueryEngine @Inject constructor(
         val clean = question.trim()
         if (clean.isEmpty()) return null
         val routed = route(clean)
-        if (routed.kind == QueryKind.LOOKUP) return null
+        if (routed.kind == QueryKind.LOOKUP) return tripFinder?.find(clean)?.let(::buildTripAnswer)
 
         val allFacts = factDao.recentAll(MAX_FACTS + 1)
         if (allFacts.isEmpty()) return null
@@ -120,8 +121,11 @@ class FactQueryEngine @Inject constructor(
         }
 
         val dateRange = resolvePeriodRange(clean)
+        // "How many train tickets to Chandigarh" counts the ones that go there, not every ticket that names it.
+        val onRoute = if (routed.domain?.docType == "ticket") tripFinder?.idsOnAskedRoute(clean) else null
         val matched = memories.filter { mem ->
             val memFacts = factsByMemory[mem.id].orEmpty()
+            if (onRoute != null && mem.id !in onRoute) return@filter false
             if (!matchesDomain(mem, memFacts, routed.domain, clean)) return@filter false
             if (dateRange == null) true else {
                 val eff = effectiveTime(mem, memFacts)
@@ -143,6 +147,45 @@ class FactQueryEngine @Inject constructor(
             QueryKind.LOOKUP -> null
         }
     }
+
+    /** States the ticket a question is about from its facts; null when the question wants a detail only the ticket's text has. */
+    private fun buildTripAnswer(match: TripMatch): LedgerAnswer? {
+        if (!match.plain) return null
+        val all = listOf(match.best) + match.others
+        val text: String
+        val shown: List<Trip>
+        if (match.wantsList && all.size > 1) {
+            shown = all.take(MAX_TRIPS_LISTED)
+            text = "You have ${all.size} saved tickets for this: " + shown.joinToString("; ") { tripSummary(it) } +
+                (if (all.size > shown.size) "; and ${all.size - shown.size} more." else ".")
+        } else {
+            val trip = match.best
+            val others = match.others.take(MAX_OTHER_TRIPS)
+            shown = listOf(trip) + others
+            text = buildString {
+                append(if (match.bestIsTheirs) "Your " else "The ").append(trip.mode?.let { "$it ticket" } ?: "ticket").append(routeText(trip))
+                val saved = trip.memory.capturedDate.takeIf { it > 0L } ?: trip.memory.uploadDate
+                append(trip.dateMillis?.let { " is for ${formatDate(it)}" } ?: " was saved on ${formatDate(saved)}")
+                append(namesText(trip)).append('.')
+                if (others.isNotEmpty()) append(" Also saved: ").append(others.joinToString("; ") { tripSummary(it) }).append('.')
+            }
+        }
+        val places = listOfNotNull(match.best.origin, match.best.destination)
+        return LedgerAnswer(
+            text = text,
+            sources = shown.map { trip -> toSource(trip.memory, emptyList(), tripSummary(trip)) },
+            highlightWords = places,
+            proofQuery = places.joinToString("|"),
+        )
+    }
+
+    private fun routeText(trip: Trip): String =
+        trip.origin?.let { " from ${PlaceNames.display(it)}" }.orEmpty() + trip.destination?.let { " to ${PlaceNames.display(it)}" }.orEmpty()
+
+    private fun namesText(trip: Trip): String =
+        if (trip.passengers.isEmpty()) "" else trip.passengers.joinToString(", ", " (", ")", transform = PlaceNames::display)
+
+    private fun tripSummary(trip: Trip): String = (trip.dateMillis?.let(::formatDate) ?: "no date") + routeText(trip) + namesText(trip)
 
     internal fun route(question: String): RoutedIntent {
         val kind = when {
@@ -389,6 +432,9 @@ class FactQueryEngine @Inject constructor(
         }
 
         if (domain != null) {
+            // A railway ticket also advertises buses: what the ticket is for was read once, when it was saved.
+            val mode = facts.firstOrNull { it.role == FactLedgerService.ROLE_TRAVEL_MODE }?.valueText
+            if (mode != null && domain.key in TRAVEL_MODES) return domain.key == mode
             val typeMatch = domain.docType == null || facts.any { it.docType == domain.docType }
             val kwMatch = domain.keywords.isEmpty() || containsAnyTerm(hay, domain.keywords)
             // A named kind of item needs both: the right sort of document and the word in its text.
@@ -463,7 +509,10 @@ class FactQueryEngine @Inject constructor(
         SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date(millis))
 
     private companion object {
-        const val MAX_FACTS = 1000
+        const val MAX_FACTS = 5000
+        const val MAX_TRIPS_LISTED = 8
+        const val MAX_OTHER_TRIPS = 3
+        val TRAVEL_MODES = setOf(TripParser.TRAIN, TripParser.FLIGHT, TripParser.BUS)
         val SUM_REGEX = Regex(
             """(?<![A-Za-z0-9])(?:how\s+much\s+total|total\s+(?:spend|spent|paid|amount|bills?|fares?|cost)|sum\s+of|altogether)(?![A-Za-z0-9])""",
             RegexOption.IGNORE_CASE,

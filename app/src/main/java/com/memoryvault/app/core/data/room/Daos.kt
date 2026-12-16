@@ -221,6 +221,10 @@ interface FactDao {
     @Query("SELECT * FROM facts WHERE validTo IS NULL AND normalized IS NOT NULL AND role IN ('due_date', 'expiry_date', 'start_time') ORDER BY normalized ASC")
     fun observeUpcomingTimedFacts(): Flow<List<FactEntity>>
 
+    /** Every fact of the items of one document type, older versions included. */
+    @Query("SELECT * FROM facts WHERE docType = :docType ORDER BY memoryId, start")
+    suspend fun ofDocType(docType: String): List<FactEntity>
+
     @Query("SELECT DISTINCT docType FROM facts WHERE validTo IS NULL")
     fun observeDocTypes(): Flow<List<String>>
 

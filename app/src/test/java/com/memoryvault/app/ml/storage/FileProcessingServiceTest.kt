@@ -565,4 +565,61 @@ class FileProcessingServiceTest {
         withVision.captionUncaptionedImages()
         assertEquals(1, captionCalls)
     }
+
+    // ---- reading old photos again ----
+
+    private fun withBoxes(): Pair<FileProcessingService, com.memoryvault.app.core.data.repository.OcrBoxStore> {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val boxes = mockk<com.memoryvault.app.core.data.repository.OcrBoxStore>(relaxed = true)
+        // Opening an old photo in the viewer saves its boxes while the item keeps its old text.
+        coEvery { boxes.get(any()) } returns com.memoryvault.app.ml.ocr.OcrLayoutResult("read by the viewer")
+        val dates = com.memoryvault.app.core.common.date.DateResolver(
+            com.memoryvault.app.core.common.date.IcuRelativeDates(listOf(java.util.Locale.ENGLISH)), listOf(java.util.Locale.ENGLISH),
+        )
+        return FileProcessingService(
+            context, db, repo, storage, db.chunkDao(), ocr, pdf, Chunker(), embeddings, vectors,
+            ChunkDateIndexer(dates, db.chunkDao()), IndexingPacer(pauseMillis = 0), ocrBoxStore = boxes,
+        ) to boxes
+    }
+
+    private suspend fun oldPhoto(text: String): String {
+        val id = add(MemoryType.IMAGE, ByteArray(16) { 4 })
+        coEvery { ocr.recognizeText(any<ByteArray>()) } returns text
+        service.processFile(id)
+        return id
+    }
+
+    @Test
+    fun `an old photo is read again once and its text is replaced by the rows`() = runTest {
+        val id = oldPhoto("Chandigarh (CDG)\n20:30\nNew Delhi (NDLS)")
+        val (reader, boxes) = withBoxes()
+        val rows = com.memoryvault.app.ml.ocr.OcrLayoutResult("17:15  20:30\nNew Delhi (NDLS)  Chandigarh (CDG)")
+        coEvery { ocr.recognizeWithLayout(any()) } returns rows
+
+        reader.rereadImagesWithoutRows()
+        assertEquals(rows.text, status(id).ocrText)
+        assertEquals(MemoryStatus.READY, status(id).status)
+        assertEquals(listOf(rows.text), db.chunkDao().getChunksForFile(id).map { it.text })
+        coVerify(exactly = 1) { boxes.save(id, rows) }
+
+        reader.rereadImagesWithoutRows()
+        coVerify(exactly = 1) { ocr.recognizeWithLayout(any()) }
+    }
+
+    @Test
+    fun `a failed or poorer second reading leaves the old text in place`() = runTest {
+        val text = "Chandigarh (CDG) 20:30 New Delhi (NDLS)"
+        val failing = oldPhoto(text)
+        val (reader, _) = withBoxes()
+        coEvery { ocr.recognizeWithLayout(any()) } throws com.memoryvault.app.core.common.error.UserFacingException(com.memoryvault.app.core.common.error.UserMessage.OCR_FAILED)
+        reader.rereadImagesWithoutRows()
+        val poorer = oldPhoto(text)
+        coEvery { ocr.recognizeWithLayout(any()) } returns com.memoryvault.app.ml.ocr.OcrLayoutResult("Chandi")
+        reader.rereadImagesWithoutRows()
+        for (id in listOf(failing, poorer)) {
+            assertEquals(text, status(id).ocrText)
+            assertEquals(MemoryStatus.READY, status(id).status)
+            assertEquals(1, db.chunkDao().getChunksForFile(id).size)
+        }
+    }
 }

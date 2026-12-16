@@ -7,6 +7,8 @@ import com.memoryvault.app.core.common.ui.PlatformFormats
 import com.memoryvault.app.core.data.prefs.SettingsDataStore
 import com.memoryvault.app.core.domain.model.SavedListing
 import com.memoryvault.app.core.domain.repository.ModelRepository
+import com.memoryvault.app.ml.facts.AskedRoute
+import com.memoryvault.app.ml.facts.RouteReader
 import com.memoryvault.app.ml.llm.LiteRtGenerator
 import com.memoryvault.app.ml.llm.OutputConstraint
 import com.memoryvault.app.ml.llm.TextGenerator
@@ -43,7 +45,7 @@ class LlmService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val modelRepository: ModelRepository,
     private val settingsDataStore: SettingsDataStore,
-) : LlmProvider, QueryExpander, ImageCaptioner {
+) : LlmProvider, QueryExpander, ImageCaptioner, RouteReader {
 
     @Volatile
     private var isLoaded = false
@@ -86,6 +88,23 @@ class LlmService @Inject constructor(
             "Question: \"${question.trim()}\" is"
         val reply = complete(prompt, LIST_INTENT_TOKENS, greedy = greedyJudgements, constraint = constraint("(LIST|OTHER)")) ?: return true
         return !reply.trim().startsWith("OTHER", ignoreCase = true)
+    }
+
+    /** See [RouteReader]: one short greedy call, whose reply only counts where it repeats a name of [places]. */
+    override suspend fun readRoute(question: String, places: List<String>): AskedRoute? {
+        if (places.isEmpty() || !ensureModelLoaded()) return null
+        val prompt = "A question is about a journey. Say where the journey starts and where it ends.\n" +
+            "Use only names from this list: ${places.joinToString(", ") { PromptText.sanitize(it) }}. Write NONE for an end the question does not give.\n" +
+            "Examples:\n" +
+            "\"pune jaane wali ticket\" is FROM=NONE; TO=Pune\n" +
+            "\"when do I leave Pune\" is FROM=Pune; TO=NONE\n" +
+            "\"pune se goa ki train\" is FROM=Pune; TO=Goa\n" +
+            "\"my Goa trip\" is FROM=NONE; TO=Goa\n" +
+            "Question: \"${PromptText.sanitize(question.trim())}\" is"
+        val reply = complete(prompt, ROUTE_TOKENS, greedy = true) ?: return null
+        fun end(name: String) = Regex("$name\\s*=\\s*([^;\\n]+)", RegexOption.IGNORE_CASE).find(reply)?.groupValues?.get(1)?.trim()
+            ?.let { said -> places.firstOrNull { it.equals(said, ignoreCase = true) } }
+        return AskedRoute(end("FROM"), end("TO")).takeIf { it.origin != null || it.destination != null }
     }
 
     /**
@@ -643,6 +662,7 @@ class LlmService @Inject constructor(
         const val SEVERAL_INTENT_TOKENS = 3
         const val SET_VERDICT_TOKENS = 3
         const val SLOT_TOKENS = 4
+        const val ROUTE_TOKENS = 32
         const val CAPTION_TOKENS = 140
         const val ANSWER_VISION_TOKENS = 160
         const val MAX_SET_ITEMS = 12

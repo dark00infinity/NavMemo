@@ -69,12 +69,11 @@ class FactLedgerService @Inject constructor(
         stored
     }
 
-    /** Backfills facts for existing READY memories that do not yet have any row in `facts`. */
+    /** Reads the facts of existing READY memories that this version of the rules ([LEDGER_VERSION]) has not read yet. */
     suspend fun backfillMissingFacts(memories: List<MemoryItem>, maxPerRun: Int = MAX_BACKFILL_PER_RUN) =
         withContext(Dispatchers.IO) {
-            val indexed = factDao.indexedMemoryIds().toHashSet()
             val pending = memories.asSequence()
-                .filter { it.status == MemoryStatus.READY && it.id !in indexed }
+                .filter { it.status == MemoryStatus.READY }
                 .map { mem ->
                     val text = listOf(mem.ocrText, mem.extractedText, mem.userNote)
                         .filter { it.isNotBlank() }
@@ -107,7 +106,22 @@ class FactLedgerService @Inject constructor(
         ) {
             extractFallbackPaymentAmount(text, candidates)?.let { facts.add(it) }
         }
+        if (docType == "ticket") facts.addAll(tripFacts(text, (candidates.maxOfOrNull { it.id } ?: 0) + 2))
         return Classification(docType, facts)
+    }
+
+    /** Where a ticket's journey starts and ends, how it is made and who travels (see [TripParser]). */
+    private fun tripFacts(text: String, firstId: Int): List<ExtractedFact> {
+        val trip = TripParser.parse(text)
+        var id = firstId
+        fun fact(role: String, span: TextSpan) =
+            ExtractedFact(role, Candidate(id++, CandidateKind.IDENTIFIER, span.text, span.start, span.end))
+        return buildList {
+            trip.mode?.let { add(fact(ROLE_TRAVEL_MODE, TextSpan(it, 0, 0))) }
+            trip.origin?.let { add(fact(ROLE_ORIGIN, it)) }
+            trip.destination?.let { add(fact(ROLE_DESTINATION, it)) }
+            trip.passengers.forEach { add(fact(ROLE_PASSENGER, it)) }
+        }
     }
 
     /**
@@ -190,7 +204,8 @@ class FactLedgerService @Inject constructor(
                 AMOUNT_TOTAL_BEFORE_REGEX.containsMatchIn(before) -> if (docType == "receipt") "amount_paid" else "amount_due"
                 else -> null
             }
-            CandidateKind.IDENTIFIER -> identifierRoleFromLabel(before)
+            // "KALKA SHTBDI EX (12005)" is the number of the train: every trip on it has the same one.
+            CandidateKind.IDENTIFIER -> if (docType == "ticket" && before.endsWith("(")) null else identifierRoleFromLabel(before)
             CandidateKind.QUANTITY -> null
         }
     }
@@ -202,11 +217,20 @@ class FactLedgerService @Inject constructor(
         else -> null
     }
 
-    private fun attemptKey(memoryId: String, length: Int): String = "$memoryId:$length"
+    private fun attemptKey(memoryId: String, length: Int): String = "v$LEDGER_VERSION:$memoryId:$length"
 
-    private companion object {
-        const val PREFS_NAME = "fact_ledger_backfill"
-        const val MAX_BACKFILL_PER_RUN = 20
+    companion object {
+        const val ROLE_TRAVEL_MODE = "travel_mode"
+        const val ROLE_ORIGIN = "origin"
+        const val ROLE_DESTINATION = "destination"
+        const val ROLE_PASSENGER = "passenger"
+
+        /** Raise it when the rules find more than they did: saved items are then read once more. */
+        private const val LEDGER_VERSION = 4
+        private const val PREFS_NAME = "fact_ledger_backfill"
+
+        /** The rules are plain code, a few milliseconds an item. */
+        private const val MAX_BACKFILL_PER_RUN = 500
 
         private fun termsRegex(vararg terms: String): Regex {
             val pattern = terms
@@ -215,29 +239,29 @@ class FactLedgerService @Inject constructor(
             return Regex("(?<![A-Za-z0-9])(?:$pattern)(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
         }
 
-        val MEDICAL_REGEX = termsRegex("prescription", "uhid", "doctor", "dr.", "clinic", "hospital", "tablet", "medical centre")
-        val TICKET_REGEX = termsRegex("pnr", "irctc", "boarding", "flight", "shatabdi", "vandebharat", "indigo", "train", "bus", "ticket details")
-        val POLICY_REGEX = termsRegex("policy no", "policy number", "insurance", "sum insured", "insurer")
-        val WARRANTY_REGEX = termsRegex("warranty", "serial no", "guarantee")
-        val BILL_REGEX = termsRegex("bill number", "bill date", "due date", "electricity", "indraprastha gas", "igl", "water bill", "invoice")
-        val RECEIPT_REGEX = termsRegex("subtotal", "grand total", "order summary", "receipt", "uber", "promotion applied")
-        val APPOINTMENT_REGEX = termsRegex("appointment", "scheduled for", "visit on")
-        val BANK_REGEX = termsRegex("ifsc", "bank statement", "account balance", "upi ref")
-        val ID_REGEX = termsRegex("passport", "driving licence", "driver license", "aadhaar", "pan card")
+        private val MEDICAL_REGEX = termsRegex("prescription", "uhid", "doctor", "dr.", "clinic", "hospital", "tablet", "medical centre")
+        private val TICKET_REGEX = termsRegex("pnr", "irctc", "boarding", "flight", "shatabdi", "shatabadi", "shtbdi", "vandebharat", "indigo", "train", "bus", "ticket details")
+        private val POLICY_REGEX = termsRegex("policy no", "policy number", "insurance", "sum insured", "insurer")
+        private val WARRANTY_REGEX = termsRegex("warranty", "serial no", "guarantee")
+        private val BILL_REGEX = termsRegex("bill number", "bill date", "due date", "electricity", "indraprastha gas", "igl", "water bill", "invoice")
+        private val RECEIPT_REGEX = termsRegex("subtotal", "grand total", "order summary", "receipt", "uber", "promotion applied")
+        private val APPOINTMENT_REGEX = termsRegex("appointment", "scheduled for", "visit on")
+        private val BANK_REGEX = termsRegex("ifsc", "bank statement", "account balance", "upi ref")
+        private val ID_REGEX = termsRegex("passport", "driving licence", "driver license", "aadhaar", "pan card")
 
-        val DUE_DATE_REGEX = termsRegex("due", "pay by", "last date")
-        val EXPIRY_DATE_REGEX = termsRegex("expiry", "expires", "expired", "expiration", "valid till", "valid until", "valid thru")
-        val START_TICKET_REGEX = termsRegex("departure", "boarding", "pickup")
-        val START_APPT_REGEX = termsRegex("visit on", "appointment")
-        val ISSUE_DATE_BEFORE_REGEX = termsRegex("bill date", "issued")
-        val ISSUE_DATE_CTX_REGEX = termsRegex("paid")
-        val AMOUNT_DUE_CTX_REGEX = termsRegex("due", "payable")
-        val AMOUNT_DUE_BEFORE_REGEX = termsRegex("bill")
-        val AMOUNT_PAID_CTX_REGEX = termsRegex("paid", "completed")
-        val AMOUNT_TOTAL_BEFORE_REGEX = termsRegex("total", "price", "fare")
-        val POLICY_ROLE_REGEX = termsRegex("policy", "policy no", "policy number")
-        val ACCOUNT_ROLE_REGEX = termsRegex("account", "bp no", "bp number", "consumer")
-        val REF_ROLE_REGEX = termsRegex("pnr", "uhid", "bill no", "bill number", "booking", "transaction", "order", "invoice", "ref", "reference", "reference no", "reference number", "hip id")
-        val UNPREFIXED_AMOUNT_REGEX = Regex("""(?<![\d.])(?:\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d{1,7}\.\d{2})(?![\d.])""")
+        private val DUE_DATE_REGEX = termsRegex("due", "pay by", "last date")
+        private val EXPIRY_DATE_REGEX = termsRegex("expiry", "expires", "expired", "expiration", "valid till", "valid until", "valid thru")
+        private val START_TICKET_REGEX = termsRegex("departure", "boarding", "pickup")
+        private val START_APPT_REGEX = termsRegex("visit on", "appointment")
+        private val ISSUE_DATE_BEFORE_REGEX = termsRegex("bill date", "issued")
+        private val ISSUE_DATE_CTX_REGEX = termsRegex("paid")
+        private val AMOUNT_DUE_CTX_REGEX = termsRegex("due", "payable")
+        private val AMOUNT_DUE_BEFORE_REGEX = termsRegex("bill")
+        private val AMOUNT_PAID_CTX_REGEX = termsRegex("paid", "completed")
+        private val AMOUNT_TOTAL_BEFORE_REGEX = termsRegex("total", "price", "fare")
+        private val POLICY_ROLE_REGEX = termsRegex("policy", "policy no", "policy number")
+        private val ACCOUNT_ROLE_REGEX = termsRegex("account", "bp no", "bp number", "consumer")
+        private val REF_ROLE_REGEX = termsRegex("pnr", "uhid", "bill no", "bill number", "booking", "transaction", "order", "invoice", "ref", "reference", "reference no", "reference number", "hip id")
+        private val UNPREFIXED_AMOUNT_REGEX = Regex("""(?<![\d.])(?:\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d{1,7}\.\d{2})(?![\d.])""")
     }
 }

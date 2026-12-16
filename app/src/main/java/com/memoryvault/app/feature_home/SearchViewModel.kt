@@ -259,7 +259,9 @@ class SearchViewModel @Inject constructor(
                     }
                     else -> null
                 }
-                val level = if (rawLevel == AnswerLevel.FOUND && SlotCheck.hasConflictingAcronym(question, finalAnswer, retrievalResult.evidence)) {
+                val level = if (rawLevel == AnswerLevel.FOUND &&
+                    (SlotCheck.hasConflictingAcronym(question, finalAnswer, retrievalResult.evidence) || SlotCheck.hasConflictingDirection(question, finalAnswer))
+                ) {
                     AnswerLevel.CHECK
                 } else {
                     rawLevel

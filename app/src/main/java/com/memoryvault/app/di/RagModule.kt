@@ -16,5 +16,8 @@ abstract class RagModule {
     abstract fun bindQueryExpander(impl: LlmService): QueryExpander
 
     @Binds
+    abstract fun bindRouteReader(impl: LlmService): com.memoryvault.app.ml.facts.RouteReader
+
+    @Binds
     abstract fun bindImageCaptioner(impl: LlmService): ImageCaptioner
 }

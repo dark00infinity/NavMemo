@@ -28,6 +28,7 @@ class ReindexWorker @AssistedInject constructor(
             embeddingModel.finishMigration()
             fileProcessingService.captionUncaptionedImages()
             fileProcessingService.backfillFacts()
+            fileProcessingService.rereadImagesWithoutRows()
             Result.success()
         } catch (e: CancellationException) {
             throw e
