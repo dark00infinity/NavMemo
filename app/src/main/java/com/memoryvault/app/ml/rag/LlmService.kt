@@ -102,9 +102,7 @@ class LlmService @Inject constructor(
             "\"my Goa trip\" is FROM=NONE; TO=Goa\n" +
             "Question: \"${PromptText.sanitize(question.trim())}\" is"
         val reply = complete(prompt, ROUTE_TOKENS, greedy = true) ?: return null
-        fun end(name: String) = Regex("$name\\s*=\\s*([^;\\n]+)", RegexOption.IGNORE_CASE).find(reply)?.groupValues?.get(1)?.trim()
-            ?.let { said -> places.firstOrNull { it.equals(said, ignoreCase = true) } }
-        return AskedRoute(end("FROM"), end("TO")).takeIf { it.origin != null || it.destination != null }
+        return RouteReader.parse(reply, places)
     }
 
     /**
@@ -457,7 +455,7 @@ class LlmService @Inject constructor(
         if (clean.isEmpty()) return null
         val prompt = buildString {
             append("Answer the user's question using ONLY what is clearly visible in this image. ")
-            append("Reply in one concise sentence speaking to the user as \"you\". ")
+            append("Reply in one concise sentence that starts with \"The\" and describes what the image shows. ")
             append("If the answer is not visible, reply exactly ${NoAnswerDetector.NO_ANSWER_MARKER}.\n\n")
             append("Question: $clean")
         }

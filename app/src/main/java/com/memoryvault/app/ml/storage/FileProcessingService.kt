@@ -167,7 +167,7 @@ class FileProcessingService @Inject constructor(
 
     /**
      * Cuts the text of [memory] into chunks, embeds them and puts them in place of the old ones in one transaction. With
-     * [onlyIfUnchanged] nothing is written when the item was edited in the meantime.
+     * [onlyIfUnchanged] nothing is written when the item was edited in the meantime. Returns whether it was written.
      */
     private suspend fun store(
         memory: com.memoryvault.app.core.domain.model.MemoryItem,
@@ -175,7 +175,7 @@ class FileProcessingService @Inject constructor(
         imageCaption: String,
         ocrLayout: com.memoryvault.app.ml.ocr.OcrLayoutResult?,
         onlyIfUnchanged: Boolean = false,
-    ) {
+    ): Boolean {
         val memoryId = memory.id
         // Combine extracted text, visual description, and user note for better retrieval
         val combinedText = buildString {
@@ -251,8 +251,10 @@ class FileProcessingService @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                // The facts are read again by the backfill at the next start.
             }
         }
+        return written
     }
 
     private val rereadPrefs by lazy { context.getSharedPreferences(REREAD_PREFS, Context.MODE_PRIVATE) }
@@ -260,11 +262,13 @@ class FileProcessingService @Inject constructor(
     /**
      * Reads photos saved before text was kept in rows (R3.26) once more: their text lists the columns of a ticket or a bill
      * apart from each other, so nothing can tell which label, station or price belongs together. Saved text boxes alone do not
-     * mean it was read in rows: opening an old photo saves them too, so their text has to be the text of the item. A photo keeps the text it has unless the new reading succeeds and holds about as much. Each photo is tried once,
-     * newest first; an interrupted run goes on with the rest at the next start.
+     * mean it was read in rows: opening an old photo saves them too, so their text has to be the text of the item.
+     *
+     * A photo keeps the text it has unless the new reading succeeds and holds about as much. Each photo is tried once, newest
+     * first. At most [maxPerRun] are read, to stay well within the ten minutes a worker gets; true when more are waiting.
      */
-    suspend fun rereadImagesWithoutRows() = withContext(Dispatchers.IO) {
-        val boxes = ocrBoxStore ?: return@withContext
+    suspend fun rereadImagesWithoutRows(maxPerRun: Int = MAX_REREAD_PER_RUN): Boolean = withContext(Dispatchers.IO) {
+        val boxes = ocrBoxStore ?: return@withContext false
         val waiting = memoryRepository.getAllMemories().first()
             .filter {
                 it.type == com.memoryvault.app.core.domain.model.MemoryType.IMAGE &&
@@ -273,29 +277,38 @@ class FileProcessingService @Inject constructor(
                     !rereadPrefs.getBoolean(it.id, false)
             }
             .sortedByDescending { it.capturedDate.takeIf { date -> date > 0L } ?: it.uploadDate }
-        for (memory in waiting) {
+        var read = 0
+        for (listed in waiting) {
+            if (read >= maxPerRun) return@withContext true
+            // Looked up again: it may have been edited or deleted while the ones before it were read.
+            val memory = memoryRepository.getMemoryById(listed.id) ?: continue
             // Marked first, and written at once: a photo that takes the process down is not tried again at every start.
             rereadPrefs.edit().putBoolean(memory.id, true).commit()
             try {
-                if (boxes.get(memory.id)?.text != memory.ocrText) pacer.paced { reread(memory) }
+                if (boxes.get(memory.id)?.text == memory.ocrText) continue
+                read++
+                // Edited while it was being read: the edit stays, and the photo has its turn at the next run.
+                if (!pacer.paced { reread(memory) }) rereadPrefs.edit().remove(memory.id).commit()
             } catch (e: CancellationException) {
                 rereadPrefs.edit().remove(memory.id).commit()
                 throw e
             } catch (_: Exception) {
                 // The text it has stays.
             } catch (_: OutOfMemoryError) {
+                // Too large for this phone's memory; the text it has stays.
             }
         }
+        false
     }
 
-    private suspend fun reread(memory: com.memoryvault.app.core.domain.model.MemoryItem) {
+    /** False when the item was edited in the meantime and has to be read another time. */
+    private suspend fun reread(memory: com.memoryvault.app.core.domain.model.MemoryItem): Boolean {
         val layout = ocrService.recognizeWithLayout(fileStorageRepository.readFile(memory.localPath))
         val before = OcrTiling.readableCharacters(memory.ocrText)
-        if (OcrTiling.readableCharacters(layout.text) < before * MIN_SHARE_OF_OLD_TEXT) return
+        if (OcrTiling.readableCharacters(layout.text) < before * MIN_SHARE_OF_OLD_TEXT) return true
         // A photo's description is kept in extractedText.
-        store(memory, layout.text, memory.extractedText, layout, onlyIfUnchanged = true)
+        return store(memory, layout.text, memory.extractedText, layout, onlyIfUnchanged = true)
     }
-
 
     /**
      * Quietly rebuilds embeddings after a model change; no-op when everything is already embedded.
@@ -384,5 +397,6 @@ class FileProcessingService @Inject constructor(
         const val CAPTION_ATTEMPT_PREFS = "caption_backfill"
         const val REREAD_PREFS = "row_layout_reread"
         const val MIN_SHARE_OF_OLD_TEXT = 0.8
+        const val MAX_REREAD_PER_RUN = 100
     }
 }

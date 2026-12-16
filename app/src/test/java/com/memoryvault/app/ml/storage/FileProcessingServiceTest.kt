@@ -622,4 +622,30 @@ class FileProcessingServiceTest {
             assertEquals(1, db.chunkDao().getChunksForFile(id).size)
         }
     }
+
+    @Test
+    fun `a large library is read in bounded runs`() = runTest {
+        repeat(3) { oldPhoto("Chandigarh $it") }
+        val (reader, _) = withBoxes()
+        coEvery { ocr.recognizeWithLayout(any()) } returns com.memoryvault.app.ml.ocr.OcrLayoutResult("Chandigarh in rows")
+        assertTrue("more are waiting", reader.rereadImagesWithoutRows(maxPerRun = 2))
+        coVerify(exactly = 2) { ocr.recognizeWithLayout(any()) }
+        assertEquals(false, reader.rereadImagesWithoutRows(maxPerRun = 2))
+        coVerify(exactly = 3) { ocr.recognizeWithLayout(any()) }
+    }
+
+    @Test
+    fun `a photo edited while it is read again keeps the edit and gets another turn`() = runTest {
+        val id = oldPhoto("Chandigarh")
+        val (reader, _) = withBoxes()
+        var edits = 0
+        coEvery { ocr.recognizeWithLayout(any()) } coAnswers {
+            if (edits++ == 0) repo.updateMemory(status(id).copy(userNote = "my ticket"))
+            com.memoryvault.app.ml.ocr.OcrLayoutResult("Chandigarh in rows")
+        }
+        reader.rereadImagesWithoutRows()
+        assertEquals("my ticket" to "Chandigarh", status(id).userNote to status(id).ocrText)
+        reader.rereadImagesWithoutRows()
+        assertEquals("my ticket" to "Chandigarh in rows", status(id).userNote to status(id).ocrText)
+    }
 }

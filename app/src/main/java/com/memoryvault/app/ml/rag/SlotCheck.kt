@@ -1,5 +1,6 @@
 package com.memoryvault.app.ml.rag
 
+import com.memoryvault.app.ml.facts.TripFinder
 import com.memoryvault.app.core.common.date.DateResolver
 import java.util.Currency
 import java.util.Locale
@@ -81,9 +82,11 @@ object SlotCheck {
 
     /**
      * Whether [answer] travels the other way: the question asks for something "to Chandigarh" and the answer is about
-     * something "from Chandigarh" and never says "to" it, or the reverse.
+     * something "from Chandigarh" and never says "to" it, or the reverse. Only for questions about travel: a bill "from" a company
+     * is paid "to" it.
      */
     fun hasConflictingDirection(question: String, answer: String): Boolean {
+        if (!TripFinder.isAboutTravel(question)) return false
         fun places(text: String, way: String) = Regex("(?<![\\p{L}])$way\\s+(?:the\\s+|new\\s+)?([\\p{L}]{3,})", RegexOption.IGNORE_CASE)
             .findAll(text).map { it.groupValues[1].lowercase(Locale.ROOT) }.toSet()
         val answerTo = places(answer, "to")

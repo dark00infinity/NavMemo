@@ -159,4 +159,9 @@ class SlotCheckTest {
         assertFalse(SlotCheck.hasConflictingDirection("my train ticket to chandigarh", "Your ticket from New Delhi to Chandigarh is for 6 Nov."))
         assertFalse(SlotCheck.hasConflictingDirection("when do I have to pay rent", "The rent from Ramesh is due on the 1st."))
     }
+
+    @Test
+    fun `a payment to the company a bill came from is no wrong direction`() {
+        assertFalse(SlotCheck.hasConflictingDirection("How much electricity bill did I get from Sunrise Power?", "You paid Rs 1,284.50 to Sunrise Power."))
+    }
 }

@@ -178,4 +178,73 @@ class TripFinderTest {
         assertEquals("out", finder.find("my flight to mumbai")!!.best.memory.id)
         assertEquals("nov6", finder.find("my train to chandigarh")!!.best.memory.id)
     }
+
+    @Test
+    fun `a place no ticket has is not answered with another journey`() = runTest {
+        saveAll()
+        assertNull(engine.answer("how many train tickets to lucknow do I have"))
+        assertNull(engine.answer("how many train tickets to lucknow"))
+        assertNull(finder.find("my delhi to lucknow train"))
+        assertNull(finder.find("train ticket from lucknow to chandigarh"))
+        assertEquals(0, modelCalls)
+        // Dates, passengers and everyday words after "to", "from" and "for" are no places.
+        assertTrue(engine.answer("how many train tickets do I have for november")!!.text.contains("3 train tickets"))
+        assertTrue(engine.answer("how many train tickets from 2026")!!.text.contains("5 train tickets"))
+        assertEquals("nov28", finder.find("train ticket to chandigarh for vikram")!!.best.memory.id)
+    }
+
+    @Test
+    fun `both ends are read from the wording without the model`() = runTest {
+        saveAll()
+        assertEquals("nov24", finder.find("my Chandigarh to Delhi train")!!.best.memory.id)
+        assertEquals("nov24", finder.find("ticket for chandigarh to new delhi")!!.best.memory.id)
+        assertEquals("nov6", finder.find("delhi se chandigarh ki meri ticket")!!.best.memory.id)
+        assertEquals("nov6", finder.find("my chandigarh ticket from delhi")!!.best.memory.id)
+        assertEquals(0, modelCalls)
+    }
+
+    @Test
+    fun `two places without a direction both count`() = runTest {
+        saveAll()
+        assertEquals("nov28", finder.find("chandigarh jaipur ticket")!!.best.memory.id)
+        assertEquals(1, modelCalls)
+        modelSays = AskedRoute("Chandigarh", "New Delhi")
+        assertEquals("nov24", finder.find("my chandigarh delhi ticket")!!.best.memory.id)
+    }
+
+    @Test
+    fun `the model is asked once for a question and not at all when no place is named`() = runTest {
+        saveAll()
+        modelSays = AskedRoute(null, "Chandigarh")
+        val question = "pnr of my chandigarh ticket"
+        assertNull(engine.answer(question))
+        assertEquals("nov6", finder.find(question)!!.best.memory.id)
+        assertEquals(1, modelCalls)
+        finder.find("मेरी आखिरी ट्रेन कौन सी थी?")
+        assertEquals(1, modelCalls)
+    }
+
+    @Test
+    fun `the model's reply is read leniently but only for known places`() {
+        val places = listOf("New Delhi", "Chandigarh")
+        assertEquals(AskedRoute(null, "Chandigarh"), RouteReader.parse(" FROM=NONE; TO=Chandigarh.", places))
+        assertEquals(AskedRoute("New Delhi", "Chandigarh"), RouteReader.parse("from = delhi; to = CHANDIGARH\n", places))
+        assertNull(RouteReader.parse("FROM=NONE; TO=Lucknow", places))
+        assertNull(RouteReader.parse("I cannot tell", places))
+    }
+
+    @Test
+    fun `the same ticket in two spellings is one trip`() = runTest {
+        save("a", ticket("KALKA SHTBDI EX (12005)", "2300000003", "New Delhi (NDLS)", "Chandigarh (CDG)", "Fri, 06 Nov", "ARUN MEHTA"), day(2026, 11, 5))
+        save("b", ticket("KALKA SHTBDI EX (12005)", "2300000003", "NEW DELHI (NDLS)", "CHANDIGARH (CDG)", "Fri, 06 Nov", "Arun Mehta"), day(2026, 11, 6))
+        assertTrue(finder.find("my train ticket to chandigarh")!!.others.isEmpty())
+    }
+
+    @Test
+    fun `a boarding pass with codes only shows the codes as proof, and old city names are understood`() = runTest {
+        save("pass", "Boarding Pass IndiGo\nBOM  02h 05m  BLR\n04 Dec, 26\nMr. Arun Mehta  Seat 26F", day(2026, 12, 4))
+        val answer = engine.answer("my flight to bangalore")!!
+        assertTrue(answer.text, answer.text.startsWith("Your flight ticket from Mumbai to Bengaluru is for 4 Dec 2026 (Arun Mehta)."))
+        assertEquals("BOM|BLR", answer.proofQuery)
+    }
 }

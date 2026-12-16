@@ -8,6 +8,7 @@ import com.memoryvault.app.core.domain.model.MemoryItem
 import com.memoryvault.app.core.domain.model.MemoryStatus
 import com.memoryvault.app.ml.rag.LlmService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -36,9 +37,15 @@ class FactLedgerService @Inject constructor(
         capturedMillis: Long,
         useLlm: Boolean = false,
     ): List<FactEntity> = withContext(Dispatchers.IO) {
+        val stored = readFacts(memoryId, text, capturedMillis, useLlm)
+        markRead(memoryId, text)
+        stored
+    }
+
+    private suspend fun readFacts(memoryId: String, text: String, capturedMillis: Long, useLlm: Boolean): List<FactEntity> {
         if (text.isBlank()) {
             factDao.deleteForMemory(memoryId)
-            return@withContext emptyList()
+            return emptyList()
         }
         val candidates = candidateExtractor.extract(text, capturedMillis)
         val llmResult = if (useLlm && llmService.isModelLoaded() && candidates.isNotEmpty()) {
@@ -60,18 +67,21 @@ class FactLedgerService @Inject constructor(
         }
         if (mergedFacts.isEmpty()) {
             factDao.deleteForMemory(memoryId)
-            return@withContext emptyList()
+            return emptyList()
         }
 
         val docMillis = resolvedDocumentMillis(mergedFacts, capturedMillis)
-        val stored = factStore.replace(memoryId, docType, docMillis, mergedFacts, System.currentTimeMillis())
+        return factStore.replace(memoryId, docType, docMillis, mergedFacts, System.currentTimeMillis())
+    }
+
+    private fun markRead(memoryId: String, text: String) {
         prefs.edit().putBoolean(attemptKey(memoryId, text.length), true).apply()
-        stored
     }
 
     /** Reads the facts of existing READY memories that this version of the rules ([LEDGER_VERSION]) has not read yet. */
     suspend fun backfillMissingFacts(memories: List<MemoryItem>, maxPerRun: Int = MAX_BACKFILL_PER_RUN) =
         withContext(Dispatchers.IO) {
+            forgetOlderVersions()
             val pending = memories.asSequence()
                 .filter { it.status == MemoryStatus.READY }
                 .map { mem ->
@@ -87,10 +97,22 @@ class FactLedgerService @Inject constructor(
                 .toList()
             for ((mem, text) in pending) {
                 val docMillis = mem.capturedDate.takeIf { it > 0L } ?: mem.uploadDate
-                indexMemory(mem.id, text, docMillis, useLlm = false)
-                prefs.edit().putBoolean(attemptKey(mem.id, text.length), true).apply()
+                try {
+                    indexMemory(mem.id, text, docMillis, useLlm = false)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // One item that cannot be read must not keep the rest waiting at every start.
+                    markRead(mem.id, text)
+                }
             }
         }
+
+    /** Drops the marks of earlier rule versions, which would otherwise pile up, one per item and version. */
+    private fun forgetOlderVersions() {
+        val old = prefs.all.keys.filter { !it.startsWith("v$LEDGER_VERSION:") }
+        if (old.isNotEmpty()) prefs.edit().apply { old.forEach(::remove) }.apply()
+    }
 
     internal fun classifyByContext(text: String, candidates: List<Candidate>): Classification {
         val docType = detectDocType(text)
@@ -226,7 +248,7 @@ class FactLedgerService @Inject constructor(
         const val ROLE_PASSENGER = "passenger"
 
         /** Raise it when the rules find more than they did: saved items are then read once more. */
-        private const val LEDGER_VERSION = 4
+        private const val LEDGER_VERSION = 5
         private const val PREFS_NAME = "fact_ledger_backfill"
 
         /** The rules are plain code, a few milliseconds an item. */

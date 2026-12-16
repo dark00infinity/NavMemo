@@ -158,12 +158,6 @@ class ViewerViewModel @Inject constructor(
         redacted
     }
 
-    /** Removes temporary plaintext share copies from `cacheDir/shared`. */
-    fun clearShareCache() {
-        val appContext = context ?: return
-        File(appContext.cacheDir, "shared").listFiles()?.forEach { it.delete() }
-    }
-
     /** Builds a temporary redacted JPEG copy in `cacheDir/shared` and returns its FileProvider URI. */
     suspend fun createShareImageUri(redactSensitive: Boolean): Uri? = withContext(Dispatchers.IO) {
         val appContext = context ?: return@withContext null

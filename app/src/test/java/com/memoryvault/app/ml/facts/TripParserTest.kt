@@ -25,7 +25,7 @@ class TripParserTest {
     @Test
     fun `a heading of codes is read with the names of the stations`() {
         assertEquals("Chandigarh" to "New Delhi", route("CDG TO NDLS | 03 AUG\nNew Delhi (NDLS)\nMon, 03 Aug\nChandigarh (CDG)"))
-        assertEquals("DEL" to "BLR", route("IndiGo flight 6E 2194\nDEL → BLR"))
+        assertEquals("Delhi" to "Bengaluru", route("IndiGo flight 6E 2194\nDEL → BLR"))
     }
 
     @Test
@@ -56,5 +56,20 @@ class TripParserTest {
     fun `seats are put into words`() {
         assertEquals(listOf("coach C8, seat 39, window side, confirmed"), TripParser.seats("CNF/C8/39/WS  *CNF/C8/39/WS"))
         assertEquals(emptyList<String>(), TripParser.seats("Booking Status 12/08/2026"))
+    }
+
+    @Test
+    fun `flyers are read in either case and beside another column`() {
+        fun names(line: String) = TripParser.parse("Boarding Pass\n$line\nPNR").passengers.map { it.text }
+        assertEquals(listOf("ARUN MEHTA"), names("MR ARUN MEHTA"))
+        assertEquals(listOf("Arun Mehta"), names("Mr. Arun Mehta  Seat 26F"))
+        assertEquals(emptyList<String>(), names("Mr. Mehta is waiting at the gate"))
+    }
+
+    @Test
+    fun `letters that are an airport on a flight stay a station on a train`() {
+        assertEquals("CDG" to "DEL", route("IRCTC\nCDG TO DEL"))
+        assertEquals("CDG" to "Delhi", route("IndiGo flight\nCDG TO DEL"))
+        assertEquals(null to null, route("Exec. Anubhuti (EA)  Vistadome (EV)\nFirst (FC)"))
     }
 }

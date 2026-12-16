@@ -170,7 +170,11 @@ class FactQueryEngine @Inject constructor(
                 if (others.isNotEmpty()) append(" Also saved: ").append(others.joinToString("; ") { tripSummary(it) }).append('.')
             }
         }
-        val places = listOfNotNull(match.best.origin, match.best.destination)
+        // A boarding pass may print only "BOM": then that is what shows where the answer came from.
+        val places = listOfNotNull(match.best.origin, match.best.destination).flatMap { place ->
+            if (match.best.memory.ocrText.contains(place, ignoreCase = true)) listOf(place)
+            else TripParser.airportCodes(place).filter { it in match.best.memory.ocrText }.ifEmpty { listOf(place) }
+        }
         return LedgerAnswer(
             text = text,
             sources = shown.map { trip -> toSource(trip.memory, emptyList(), tripSummary(trip)) },
@@ -522,7 +526,7 @@ class FactQueryEngine @Inject constructor(
             RegexOption.IGNORE_CASE,
         )
         val COUNT_REGEX = Regex(
-            """(?<![A-Za-z0-9])how\s+many\s+(?:[A-Za-z]+\s+){0,2}(?:tickets?|bills?|receipts?|polic(?:y|ies)|trips?|flights?|trains?|bookings?|invoices?|records?|rides?|bills?|visits?)(?![A-Za-z0-9])""",
+            """(?<![A-Za-z0-9])how\s+many\s+(?:[A-Za-z]+\s+){0,2}(?:tickets?|bills?|receipts?|polic(?:y|ies)|trips?|flights?|trains?|bookings?|invoices?|records?|rides?|visits?)(?![A-Za-z0-9])""",
             RegexOption.IGNORE_CASE,
         )
         val OVERDUE_REGEX = Regex(

@@ -27,8 +27,10 @@ object TripParser {
 
     fun parse(text: String): ParsedTrip {
         val mode = modeOf(text)
-        val flight = if (mode == FLIGHT) airportsOnOneRow(text) else null
-        val (origin, destination) = flight ?: route(text) ?: (null to null)
+        val isFlight = mode == FLIGHT
+        val route = (if (isFlight) airportsOnOneRow(text) else null) ?: route(text) ?: return ParsedTrip(mode, null, null, passengers(text))
+        // The same letters are an airport on a flight and a station on a train ("CDG" is Chandigarh there), so only a flight's are looked up.
+        val (origin, destination) = if (isFlight) city(route.first) to city(route.second) else route
         return ParsedTrip(mode, origin, destination, passengers(text))
     }
 
@@ -54,12 +56,15 @@ object TripParser {
     private fun route(text: String): Pair<TextSpan, TextSpan>? =
         stationsOnOneRow(text) ?: codesInHeading(text) ?: boardingStation(text) ?: namesInSentence(text)
 
-    /** "BOM  02h 05m  DEL", as the cities the codes stand for: nobody asks for the flight to "BOM". */
-    private fun airportsOnOneRow(text: String): Pair<TextSpan, TextSpan>? {
-        val m = AIRPORT_ROW.find(text) ?: return null
-        fun city(group: MatchGroup) = span(group).let { it.copy(text = AIRPORT_CITIES[it.text] ?: it.text) }
-        return (city(m.groups[1]!!) to city(m.groups[2]!!)).takeIf { (from, to) -> from.text != to.text }
-    }
+    /** "BOM  02h 05m  DEL" */
+    private fun airportsOnOneRow(text: String): Pair<TextSpan, TextSpan>? =
+        AIRPORT_ROW.find(text)?.let { span(it.groups[1]!!) to span(it.groups[2]!!) }?.takeIf { (from, to) -> from.text != to.text }
+
+    /** The city an airport code stands for: nobody asks for the flight to "BOM". */
+    private fun city(span: TextSpan): TextSpan = AIRPORT_CITIES[span.text]?.let { span.copy(text = it) } ?: span
+
+    /** The airport codes a ticket may print in place of the name of [city]. */
+    fun airportCodes(city: String): List<String> = AIRPORT_CITIES.filterValues { it == city }.keys.toList()
 
     /** "New Delhi (NDLS)  Chandigarh (CDG)" */
     private fun stationsOnOneRow(text: String): Pair<TextSpan, TextSpan>? {
@@ -125,8 +130,8 @@ object TripParser {
     private val NAMES_TO = Regex("""(?:[Tt]rain|[Ff]light|[Bb]us|[Tt]icket|[Jj]ourney|[Tt]ravel)[^\n.]{0,24}?\b(?:from )?([A-Z][a-z]+(?: [A-Z][a-z]+)?) to ([A-Z][a-z]+(?: [A-Z][a-z]+)?)\b""")
     private val PASSENGER = Regex("""(?m)^\s*(?:\d{1,2}[.)]?\s+)?([A-Z][A-Za-z.']*(?: [A-Z][A-Za-z.']*){0,3})\s*\n\s*(?:Male|Female|Transgender)\b""")
 
-    /** "MR ARUN MEHTA" on a line of its own, as a boarding pass has it. */
-    private val FLYER = Regex("""(?m)^\s*(?:MR|MRS|MS|MISS|MSTR)\.? ([A-Z][A-Z.']*(?: [A-Z][A-Z.']*){0,3})\s*$""")
+    /** "MR ARUN MEHTA" or "Mr. Arun Mehta", alone on its line or in a column of a row. */
+    private val FLYER = Regex("""(?m)(?:^\s*| {2})(?:MR|MRS|MS|MISS|MSTR|Mr|Mrs|Ms|Miss|Mstr)\.? ([A-Z][A-Za-z.']*(?: [A-Z][A-Za-z.']*){0,3})(?=\s*$| {2})""")
     private val AIRPORT_ROW = Regex("""(?<![A-Za-z])([A-Z]{3})\s+\d{1,2} ?h[ :]*(?:\d{1,2} ?m)?\s+([A-Z]{3})(?![A-Za-z])""")
 
     private val AIRPORT_CITIES = mapOf(
@@ -140,8 +145,8 @@ object TripParser {
         "BKK" to "Bangkok", "LHR" to "London", "JFK" to "New York",
     )
 
-    private val NOT_A_STATION = setOf("CC", "EC", "SL", "GN", "TQ", "PT", "LD", "CNF", "RAC", "WL", "PDF", "PNR", "INR", "AC", "IN", "ID", "AM", "PM", "IST", "GST", "IRCTC")
-    private val NOT_A_PLACE = Regex("""(?i)\b(?:car|class|quota|tier|sleeper|general|shatabdi|express|rajdhani|fare|status|id|number)\b""")
+    private val NOT_A_STATION = setOf("CC", "EC", "EA", "EV", "FC", "VS", "SL", "GN", "TQ", "PT", "LD", "CNF", "RAC", "WL", "PDF", "PNR", "INR", "AC", "IN", "ID", "AM", "PM", "IST", "GST", "IRCTC")
+    private val NOT_A_PLACE = Regex("""(?i)\b(?:car|chair|class|executive|anubhuti|vistadome|sitting|quota|tier|sleeper|general|shatabdi|express|rajdhani|fare|status|id|number)\b""")
     private val NOT_A_PERSON = Regex("""(?i)\b(?:passenger|information|status|details|adult|child|journey)\b""")
 
     private val TRAIN_MARKS = Regex("""(?i)(?<![A-Za-z])(?:irctc|shatabdi|shatabadi|shtbdi|rajdhani|vande ?bharat|duronto|jan ?shatabdi|garib ?rath|retiring room|railways?|chair car|order food ?- ?in train|ncrtc)(?![A-Za-z])""")
@@ -154,7 +159,7 @@ object PlaceNames {
 
     /** The telling words of a place name, lower case; every word when there is none but filler. */
     fun key(name: String): String {
-        val words = name.lowercase().split(Regex("[^\\p{L}\\p{M}]+")).filter { it.isNotEmpty() }
+        val words = name.lowercase().split(NOT_LETTERS).filter { it.isNotEmpty() }.map(::word)
         return words.filter { it !in FILLER }.ifEmpty { words }.joinToString(" ")
     }
 
@@ -164,5 +169,14 @@ object PlaceNames {
         else if (name.any { it.isLowerCase() }) name
         else name.lowercase().split(' ').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
 
+    /** One lower-case word of a name, under the name the city has today: "bombay" is "mumbai". */
+    fun word(said: String): String = TODAYS_NAMES[said] ?: said
+
+    private val NOT_LETTERS = Regex("[^\\p{L}\\p{M}]+")
+    private val TODAYS_NAMES = mapOf(
+        "bangalore" to "bengaluru", "bombay" to "mumbai", "calcutta" to "kolkata", "madras" to "chennai", "cochin" to "kochi",
+        "poona" to "pune", "baroda" to "vadodara", "trivandrum" to "thiruvananthapuram", "mangalore" to "mangaluru",
+        "vizag" to "visakhapatnam", "benares" to "varanasi", "banaras" to "varanasi", "gurgaon" to "gurugram", "allahabad" to "prayagraj",
+    )
     private val FILLER = setOf("new", "old", "navi", "jn", "junction", "city", "cantt", "central", "airport", "railway", "station", "terminus", "terminal", "intl", "international")
 }
