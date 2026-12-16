@@ -5,6 +5,12 @@ An Android app that remembers things for you. Save photos, screenshots, files an
 Everything is stored encrypted on your phone: your files with AES-256-GCM, and the searchable text, notes and search vectors in a SQLCipher (AES-256) database. The keys are random, made on your phone and kept in the Android Keystore; they are not tied to your fingerprint, and nothing is backed up to the cloud. There is no account, no cloud sync and no analytics.
 
 <p align="center">
+  <a href="docs/promo/navmemo-ad-15s.mp4"><img src="docs/promo/navmemo-ad-15s.gif" width="280" alt="15-second ad: a pile of screenshots, the question 'my train ticket to jaipur', and the answer with the ticket it came from" /></a>
+</p>
+
+<p align="center"><em><a href="docs/promo/navmemo-ad-15s.mp4">Watch the 15-second ad with sound</a> or <a href="docs/promo/navmemo-ad.mp4">the 30-second one</a>. The ads use sample data.</em></p>
+
+<p align="center">
   <img src="docs/screenshots/01-home.png" width="23%" alt="Home: search box and tiles to add a photo, scan, file or note" />
   <img src="docs/screenshots/03-answer.png" width="23%" alt="Answer to a question, with the source it came from" />
   <img src="docs/screenshots/04-viewer.png" width="23%" alt="A saved receipt with Edit, Share and Delete" />
