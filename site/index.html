@@ -123,11 +123,12 @@
     const date = new Date(release.published_at).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
     const meta = document.getElementById('release-meta');
     meta.textContent = `Free. Version ${release.tag_name.replace(/^v/, '')}, ${mb} MB, ${date}. Android 10 or newer, 64-bit phone.`;
-    if (apk.digest) {
-      const sum = document.createElement('code');
-      sum.textContent = apk.digest.replace(/^sha256:/, 'SHA-256 ');
-      meta.append(document.createElement('br'), sum);
-    }
+    // The checksum is listed on the release page; a small link keeps the hero clean.
+    const verify = document.createElement('a');
+    verify.href = release.html_url;
+    verify.textContent = 'Verify download';
+    verify.title = apk.digest ? apk.digest.replace(/^sha256:/, 'SHA-256 ') : 'Checksum on the release page';
+    meta.append(' ', verify);
   } catch (_) { /* the link to the release page stays */ }
 })();
 </script>

@@ -2,6 +2,8 @@
 
 **Save it once. Ask when you forget.**
 
+**Website and download:** [dark00infinity.github.io/NavMemo](https://dark00infinity.github.io/NavMemo/)
+
 An Android app for people who forget things. Snap a photo of where you put the keys and add a line (*"spare keys, blue drawer behind the chargers"*), write a quick note, or just keep the screenshots you already take: train tickets, bills, Wi-Fi passwords. Weeks later, ask in plain words: *"where are my keys?"*, *"my train ticket to Jaipur"*, *"when is the electricity bill due?"*. NavMemo answers with the note or picture it came from, and if nothing matches it says so instead of guessing. There is nothing to file or tag.
 
 Because you will keep codes and private things in it, everything runs on your phone, including the AI model that writes the answers.
