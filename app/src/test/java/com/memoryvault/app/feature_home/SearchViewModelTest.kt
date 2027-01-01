@@ -82,6 +82,31 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `the answer is marked as written by the model only when the model wrote it`() {
+        coEvery { pipeline.retrieve(any()) } returns retrieval()
+        every { llm.generateStream(any()) } returns flowOf("Rs 842")
+        every { llm.lastAnswerWrittenByModel } returns true
+        vm.onQueryChange("electricity bill amount")
+        vm.askCurrentQuestion()
+        assertTrue(vm.uiState.value.answerWrittenByModel)
+
+        every { llm.lastAnswerWrittenByModel } returns false
+        vm.clearAnswer()
+        vm.askCurrentQuestion()
+        assertFalse("a passage copied from the saved text", vm.uiState.value.answerWrittenByModel)
+    }
+
+    @Test
+    fun `a not found reply is never marked as written by the model`() {
+        coEvery { pipeline.retrieve(any()) } returns retrieval()
+        every { llm.generateStream(any()) } returns flowOf(NOT_FOUND)
+        every { llm.lastAnswerWrittenByModel } returns true
+        vm.onQueryChange("passport number")
+        vm.askCurrentQuestion()
+        assertFalse(vm.uiState.value.answerWrittenByModel)
+    }
+
+    @Test
     fun `a not found reply hides the sources`() {
         coEvery { pipeline.retrieve(any()) } returns retrieval()
         every { llm.generateStream(any()) } returns flowOf(NOT_FOUND)

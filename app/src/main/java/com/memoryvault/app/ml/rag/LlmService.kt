@@ -35,6 +35,9 @@ interface LlmProvider {
     val notFoundMessage: String
 
     fun generateStream(request: AnswerRequest): Flow<String>
+
+    /** Whether the model wrote the last answer of [generateStream], not a passage copied from the saved text. */
+    val lastAnswerWrittenByModel: Boolean get() = false
     suspend fun isModelLoaded(): Boolean
     suspend fun loadModel(path: String): Boolean
     fun stopGeneration()
@@ -55,6 +58,10 @@ class LlmService @Inject constructor(
 
     @Volatile
     private var stopRequested = false
+
+    @Volatile
+    override var lastAnswerWrittenByModel = false
+        private set
 
     /**
      * For finding where text is lost on its way to the screen: called with a stage ("raw", "filtered", "model", "detector",
@@ -280,6 +287,7 @@ class LlmService @Inject constructor(
 
     override fun generateStream(request: AnswerRequest): Flow<String> = flow {
         stopRequested = false
+        lastAnswerWrittenByModel = false
         val sanitizer = ResponseSanitizer()
         request.listing?.let { listing ->
             // Read straight from the database, no model needed.
@@ -322,7 +330,10 @@ class LlmService @Inject constructor(
             streamTrace?.invoke("answer", answer.toString())
             when {
                 detector.matched -> emit(notFoundMessage)
-                stopRequested -> if (answer.isNotEmpty()) emit(sanitizer.clean(answer.toString()))
+                stopRequested -> if (answer.isNotEmpty()) {
+                    lastAnswerWrittenByModel = true
+                    emit(sanitizer.clean(answer.toString()))
+                }
                 else -> {
                     // Checked against the saved text only: the instructions' worked examples and today's date are not evidence.
                     val evidence = if (verifyEvidenceOnly) request.evidence.ifBlank { AnswerVerifier.evidenceIn(request.prompt) } else request.prompt
@@ -341,6 +352,7 @@ class LlmService @Inject constructor(
                     if (unsupported.isEmpty()) {
                         // The model read the amounts without grouping (PromptBuilder.ungroupAmounts): group them again for the person.
                         if (regroupAmounts) shownText = AmountGrouping.regroup(shownText, evidence, context.resources.configuration.locales[0])
+                        lastAnswerWrittenByModel = true
                         typed(shownText, sanitizer)
                     } else {
                         // A value the saved text does not contain: do not show the answer, show what the text says.
