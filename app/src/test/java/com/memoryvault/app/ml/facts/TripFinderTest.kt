@@ -72,19 +72,19 @@ class TripFinderTest {
 
     /** The vault of the question that went wrong: the newest own ticket there never says "train", the one leaving does. */
     private suspend fun saveAll() {
-        save("aug", ticket("NOT AVAILABLE (12058)", "2600000001", "Chandigarh (CDG)", "New Delhi (NDLS)", "Mon, 03 Aug", "ARUN MEHTA", "Order Food - In Train"), day(2026, 7, 30))
-        save("oct", ticket("KALKA SHTBDI EX (12005)", "2200000002", "New Delhi (NDLS)", "Chandigarh (CDG)", "Sun, 25 Oct", "VIKRAM RAO", "Order Food\n- In Train"), day(2026, 10, 23))
-        save("nov6", ticket("KALKA SHTBDI EX (12005)", "2300000003", "New Delhi (NDLS)", "Chandigarh (CDG)", "Fri, 06 Nov", "ARUN MEHTA"), day(2026, 11, 6))
-        save("nov24", ticket("NDLS SHATABDI (12046)", "2400000004", "Chandigarh (CDG)", "New Delhi (NDLS)", "Tue, 24 Nov", "ARUN MEHTA"), day(2026, 11, 24))
-        save("nov28", ticket("CDG VANDEBHARAT (20977)", "2200000005", "Jaipur Jn (JP)", "Chandigarh (CDG)", "Sat, 28 Nov", "VIKRAM RAO"), day(2026, 11, 15))
+        save("aug", ticket("NOT AVAILABLE (12058)", "2600000001", "Dehradun (DDN)", "New Delhi (NDLS)", "Mon, 03 Aug", "ARUN MEHTA", "Order Food - In Train"), day(2026, 7, 30))
+        save("oct", ticket("DDN SHTBDI EX (12005)", "2200000002", "New Delhi (NDLS)", "Dehradun (DDN)", "Sun, 25 Oct", "VIKRAM RAO", "Order Food\n- In Train"), day(2026, 10, 23))
+        save("nov6", ticket("DDN SHTBDI EX (12005)", "2300000003", "New Delhi (NDLS)", "Dehradun (DDN)", "Fri, 06 Nov", "ARUN MEHTA"), day(2026, 11, 6))
+        save("nov24", ticket("NDLS SHATABDI (12046)", "2400000004", "Dehradun (DDN)", "New Delhi (NDLS)", "Tue, 24 Nov", "ARUN MEHTA"), day(2026, 11, 24))
+        save("nov28", ticket("DDN VANDEBHARAT (20977)", "2200000005", "Jaipur Jn (JP)", "Dehradun (DDN)", "Sat, 28 Nov", "VIKRAM RAO"), day(2026, 11, 15))
     }
 
     @Test
     fun `a ticket to a place is the newest own one that goes there`() = runTest {
         saveAll()
-        val answer = engine.answer("my train ticket to chandigarh")
+        val answer = engine.answer("my train ticket to dehradun")
         assertNotNull(answer)
-        assertTrue(answer!!.text, answer.text.startsWith("Your train ticket from New Delhi to Chandigarh is for 6 Nov 2026 (Arun Mehta)."))
+        assertTrue(answer!!.text, answer.text.startsWith("Your train ticket from New Delhi to Dehradun is for 6 Nov 2026 (Arun Mehta)."))
         assertEquals("nov6", answer.sources.first().fileId)
         assertFalse("tickets leaving the place are not shown", answer.sources.any { it.fileId == "aug" || it.fileId == "nov24" })
         assertEquals("plain wording needs no model", 0, modelCalls)
@@ -93,12 +93,12 @@ class TripFinderTest {
     @Test
     fun `a ticket from a place, a typo and a station code are understood`() = runTest {
         saveAll()
-        assertEquals("nov24", finder.find("my train from chandigarh")!!.best.memory.id)
-        assertEquals("nov6", finder.find("my ticket to chandigrah")!!.best.memory.id)
-        assertEquals("nov6", finder.find("when did I go from delhi to chandigarh")!!.best.memory.id)
-        assertEquals("nov28", finder.find("ticket from jaipur to chandigarh")!!.best.memory.id)
-        assertEquals("nov28", finder.find("vikram's ticket to chandigarh")!!.best.memory.id)
-        assertEquals("oct", finder.find("ticket to chandigarh on 25 october")!!.best.memory.id)
+        assertEquals("nov24", finder.find("my train from dehradun")!!.best.memory.id)
+        assertEquals("nov6", finder.find("my ticket to dehradnu")!!.best.memory.id)
+        assertEquals("nov6", finder.find("when did I go from delhi to dehradun")!!.best.memory.id)
+        assertEquals("nov28", finder.find("ticket from jaipur to dehradun")!!.best.memory.id)
+        assertEquals("nov28", finder.find("vikram's ticket to dehradun")!!.best.memory.id)
+        assertEquals("oct", finder.find("ticket to dehradun on 25 october")!!.best.memory.id)
     }
 
     @Test
@@ -113,23 +113,23 @@ class TripFinderTest {
     @Test
     fun `the model settles the direction only when the wording does not`() = runTest {
         saveAll()
-        modelSays = AskedRoute(null, "Chandigarh")
-        assertEquals("nov6", finder.find("chandigarh jaane wali meri ticket")!!.best.memory.id)
+        modelSays = AskedRoute(null, "Dehradun")
+        assertEquals("nov6", finder.find("dehradun jaane wali meri ticket")!!.best.memory.id)
         assertEquals(1, modelCalls)
         // Without an answer from the model either direction fits.
         modelSays = null
-        assertEquals("nov24", finder.find("my chandigarh ticket")!!.best.memory.id)
+        assertEquals("nov24", finder.find("my dehradun ticket")!!.best.memory.id)
         // A question in another script is matched to the saved names by the model.
-        modelSays = AskedRoute(null, "Chandigarh")
-        assertEquals("nov6", finder.find("मेरी चंडीगढ़ की ट्रेन टिकट")!!.best.memory.id)
+        modelSays = AskedRoute(null, "Dehradun")
+        assertEquals("nov6", finder.find("मेरी देहरादून की ट्रेन टिकट")!!.best.memory.id)
     }
 
     @Test
     fun `questions about other things or unknown places are left to the search`() = runTest {
         saveAll()
-        modelSays = AskedRoute(null, "Chandigarh")
+        modelSays = AskedRoute(null, "Dehradun")
         for (q in listOf(
-            "my train ticket to lucknow", "my last train to lucknow", "uber to chandigarh", "how much did I pay for my ticket to chandigarh",
+            "my train ticket to lucknow", "my last train to lucknow", "uber to dehradun", "how much did I pay for my ticket to dehradun",
             "what is my wifi password", "who trains at the gym", "where did I go for dinner",
         )) assertNull(q, finder.find(q))
     }
@@ -137,16 +137,16 @@ class TripFinderTest {
     @Test
     fun `a detail of the ticket is not stated from the ledger`() = runTest {
         saveAll()
-        assertNull(engine.answer("what is the pnr of my ticket to chandigarh"))
-        assertEquals("nov6", finder.find("what is the pnr of my ticket to chandigarh")!!.best.memory.id)
+        assertNull(engine.answer("what is the pnr of my ticket to dehradun"))
+        assertEquals("nov6", finder.find("what is the pnr of my ticket to dehradun")!!.best.memory.id)
     }
 
     @Test
     fun `counts follow the route and railway tickets are not bus tickets`() = runTest {
         saveAll()
-        assertTrue(engine.answer("how many train tickets to chandigarh do I have")!!.text.contains("3 train tickets"))
+        assertTrue(engine.answer("how many train tickets to dehradun do I have")!!.text.contains("3 train tickets"))
         assertTrue(engine.answer("how many train tickets do I have")!!.text.contains("5 train tickets"))
-        save("ad", ticket("KALKA SHTBDI EX (12005)", "2200000009", "New Delhi (NDLS)", "Ambala (UMB)", "Sun, 01 Nov", "ARUN MEHTA", "Hotel  Bus"), day(2026, 10, 30))
+        save("ad", ticket("DDN SHTBDI EX (12005)", "2200000009", "New Delhi (NDLS)", "Ambala (UMB)", "Sun, 01 Nov", "ARUN MEHTA", "Hotel  Bus"), day(2026, 10, 30))
         assertNull(engine.answer("how many bus tickets do I have"))
     }
 
@@ -163,7 +163,7 @@ class TripFinderTest {
     @Test
     fun `several tickets are listed`() = runTest {
         saveAll()
-        val text = engine.answer("show all tickets to chandigarh")!!.text
+        val text = engine.answer("show all tickets to dehradun")!!.text
         assertTrue(text, text.startsWith("You have 3 saved tickets"))
     }
 
@@ -176,7 +176,7 @@ class TripFinderTest {
         save("backAgain", pass, day(2026, 12, 4) + 1)
         assertTrue(engine.answer("my flight ticket")!!.text.startsWith("Your flight ticket from Mumbai to Delhi is for 4 Dec 2026 (Arun Mehta). Also saved: 3 Dec 2026 from Delhi to Navi Mumbai."))
         assertEquals("out", finder.find("my flight to mumbai")!!.best.memory.id)
-        assertEquals("nov6", finder.find("my train to chandigarh")!!.best.memory.id)
+        assertEquals("nov6", finder.find("my train to dehradun")!!.best.memory.id)
     }
 
     @Test
@@ -185,38 +185,38 @@ class TripFinderTest {
         assertNull(engine.answer("how many train tickets to lucknow do I have"))
         assertNull(engine.answer("how many train tickets to lucknow"))
         assertNull(finder.find("my delhi to lucknow train"))
-        assertNull(finder.find("train ticket from lucknow to chandigarh"))
+        assertNull(finder.find("train ticket from lucknow to dehradun"))
         assertEquals(0, modelCalls)
         // Dates, passengers and everyday words after "to", "from" and "for" are no places.
         assertTrue(engine.answer("how many train tickets do I have for november")!!.text.contains("3 train tickets"))
         assertTrue(engine.answer("how many train tickets from 2026")!!.text.contains("5 train tickets"))
-        assertEquals("nov28", finder.find("train ticket to chandigarh for vikram")!!.best.memory.id)
+        assertEquals("nov28", finder.find("train ticket to dehradun for vikram")!!.best.memory.id)
     }
 
     @Test
     fun `both ends are read from the wording without the model`() = runTest {
         saveAll()
-        assertEquals("nov24", finder.find("my Chandigarh to Delhi train")!!.best.memory.id)
-        assertEquals("nov24", finder.find("ticket for chandigarh to new delhi")!!.best.memory.id)
-        assertEquals("nov6", finder.find("delhi se chandigarh ki meri ticket")!!.best.memory.id)
-        assertEquals("nov6", finder.find("my chandigarh ticket from delhi")!!.best.memory.id)
+        assertEquals("nov24", finder.find("my Dehradun to Delhi train")!!.best.memory.id)
+        assertEquals("nov24", finder.find("ticket for dehradun to new delhi")!!.best.memory.id)
+        assertEquals("nov6", finder.find("delhi se dehradun ki meri ticket")!!.best.memory.id)
+        assertEquals("nov6", finder.find("my dehradun ticket from delhi")!!.best.memory.id)
         assertEquals(0, modelCalls)
     }
 
     @Test
     fun `two places without a direction both count`() = runTest {
         saveAll()
-        assertEquals("nov28", finder.find("chandigarh jaipur ticket")!!.best.memory.id)
+        assertEquals("nov28", finder.find("dehradun jaipur ticket")!!.best.memory.id)
         assertEquals(1, modelCalls)
-        modelSays = AskedRoute("Chandigarh", "New Delhi")
-        assertEquals("nov24", finder.find("my chandigarh delhi ticket")!!.best.memory.id)
+        modelSays = AskedRoute("Dehradun", "New Delhi")
+        assertEquals("nov24", finder.find("my dehradun delhi ticket")!!.best.memory.id)
     }
 
     @Test
     fun `the model is asked once for a question and not at all when no place is named`() = runTest {
         saveAll()
-        modelSays = AskedRoute(null, "Chandigarh")
-        val question = "pnr of my chandigarh ticket"
+        modelSays = AskedRoute(null, "Dehradun")
+        val question = "pnr of my dehradun ticket"
         assertNull(engine.answer(question))
         assertEquals("nov6", finder.find(question)!!.best.memory.id)
         assertEquals(1, modelCalls)
@@ -226,18 +226,18 @@ class TripFinderTest {
 
     @Test
     fun `the model's reply is read leniently but only for known places`() {
-        val places = listOf("New Delhi", "Chandigarh")
-        assertEquals(AskedRoute(null, "Chandigarh"), RouteReader.parse(" FROM=NONE; TO=Chandigarh.", places))
-        assertEquals(AskedRoute("New Delhi", "Chandigarh"), RouteReader.parse("from = delhi; to = CHANDIGARH\n", places))
+        val places = listOf("New Delhi", "Dehradun")
+        assertEquals(AskedRoute(null, "Dehradun"), RouteReader.parse(" FROM=NONE; TO=Dehradun.", places))
+        assertEquals(AskedRoute("New Delhi", "Dehradun"), RouteReader.parse("from = delhi; to = DEHRADUN\n", places))
         assertNull(RouteReader.parse("FROM=NONE; TO=Lucknow", places))
         assertNull(RouteReader.parse("I cannot tell", places))
     }
 
     @Test
     fun `the same ticket in two spellings is one trip`() = runTest {
-        save("a", ticket("KALKA SHTBDI EX (12005)", "2300000003", "New Delhi (NDLS)", "Chandigarh (CDG)", "Fri, 06 Nov", "ARUN MEHTA"), day(2026, 11, 5))
-        save("b", ticket("KALKA SHTBDI EX (12005)", "2300000003", "NEW DELHI (NDLS)", "CHANDIGARH (CDG)", "Fri, 06 Nov", "Arun Mehta"), day(2026, 11, 6))
-        assertTrue(finder.find("my train ticket to chandigarh")!!.others.isEmpty())
+        save("a", ticket("DDN SHTBDI EX (12005)", "2300000003", "New Delhi (NDLS)", "Dehradun (DDN)", "Fri, 06 Nov", "ARUN MEHTA"), day(2026, 11, 5))
+        save("b", ticket("DDN SHTBDI EX (12005)", "2300000003", "NEW DELHI (NDLS)", "DEHRADUN (DDN)", "Fri, 06 Nov", "Arun Mehta"), day(2026, 11, 6))
+        assertTrue(finder.find("my train ticket to dehradun")!!.others.isEmpty())
     }
 
     @Test

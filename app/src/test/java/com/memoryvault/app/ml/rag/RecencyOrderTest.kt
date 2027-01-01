@@ -8,13 +8,13 @@ class RecencyOrderTest {
 
     private val septemberBill = chunk(
         "sep",
-        "Indraprastha Gas (IGL) Bill date 1,154.03 Aug 22, 2025 28 Sept 2025, 2:41 pm Bill number 150004240992 " +
-            "Account holder Vinod Kakkar Completed Share 1,154.03 paid Due date Sep 12, 2025 Bill period NA BP Number 5000177000",
+        "Indraprastha Gas (IGL) Bill date 1,154.03 Aug 22, 2025 28 Sept 2025, 2:41 pm Bill number 150000000001 " +
+            "Account holder Vinod Kakkar Completed Share 1,154.03 paid Due date Sep 12, 2025 Bill period NA BP Number 5000100001",
     )
     private val mayBill = chunk(
         "may",
-        "Indraprastha Gas (IGL) Bill date 842.15 Apr 29, 2026 5 May 2026, 9:21 pm Bill number 190003090768 " +
-            "Account holder Vinod Kakkar Completed Due date May 20, 2026 Bill period NA BP number 5000177000 842.15 paid",
+        "Indraprastha Gas (IGL) Bill date 842.15 Apr 29, 2026 5 May 2026, 9:21 pm Bill number 190000000001 " +
+            "Account holder Vinod Kakkar Completed Due date May 20, 2026 Bill period NA BP number 5000100001 842.15 paid",
     )
     private val unrelated = chunk("race", "Marathon registration confirmed for the 21 km run on Sunday morning")
     private val savedAt = mapOf("sep" to 100L, "may" to 200L, "race" to 300L)

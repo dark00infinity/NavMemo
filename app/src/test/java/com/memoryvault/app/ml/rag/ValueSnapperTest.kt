@@ -7,8 +7,8 @@ import org.junit.Test
 class ValueSnapperTest {
 
     private val statement = """
-        31 Aug | UPI/BOOKMYSHOW/7336115626 | 760589428049 | 1,067.47 | - | 19,378.56
-        11 Aug | UPI/TATA PLAY DTH/8841207731/Recharge | TP2608884120 | 1,184.00 | - | 1,02,300.10
+        31 Aug | UPI/BOOKMYSHOW/7300000001 | 760500000001 | 1,067.47 | - | 19,378.56
+        11 Aug | UPI/TATA PLAY DTH/8800000001/Recharge | TP2608800001 | 1,184.00 | - | 1,02,300.10
         25 Aug | ACH D/AXIS MF SIP/FOLIO 20931877 | AC2608004417 | 7,500.00 | - | 1,12,884.20
         Closing balance as on 31 Aug 2026: Rs 19,378.56
     """.trimIndent()

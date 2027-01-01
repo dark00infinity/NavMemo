@@ -781,10 +781,10 @@ class RetrievalPipelineIntegrationTest {
             val capturedAt = now - (400L - i * 30L) * day
             memory("t$i", "Screenshot_irctc_$i.jpg", captured = capturedAt)
             val extra = if (i == 3) " You booked this ticket on IRCTC" else ""
-            chunk("tc$i", "t$i", "IRCTC e-Ticket Train 1200$i PNR 111000000$i New Delhi to Kalka$extra")
+            chunk("tc$i", "t$i", "IRCTC e-Ticket Train 1200$i PNR 111000000$i New Delhi to Dehradun$extra")
         }
         memory("t9", "Screenshot_irctc_latest.jpg", captured = now - 5 * day)
-        chunk("tc9", "t9", "IRCTC e-Ticket Train 12006 Kalka Shatabdi PNR 2746273926 Chandigarh to New Delhi Confirmed")
+        chunk("tc9", "t9", "IRCTC e-Ticket Train 12006 Dehradun Shatabdi PNR 2611110003 Dehradun to New Delhi Confirmed")
 
         val result = pipeline.retrieve("let me know my last train booked")
         assertTrue("expected newest train t9 in chunks: ${result.chunks.map { it.fileId }}", "t9" in result.chunks.map { it.fileId })
@@ -797,7 +797,7 @@ class RetrievalPipelineIntegrationTest {
         for (i in 1..8) {
             val capturedAt = now - (400L - i * 30L) * day
             memory("t$i", "Screenshot_irctc_$i.jpg", captured = capturedAt)
-            chunk("tc$i", "t$i", "IRCTC e-Ticket Train 1200$i PNR 111000000$i New Delhi to Kalka")
+            chunk("tc$i", "t$i", "IRCTC e-Ticket Train 1200$i PNR 111000000$i New Delhi to Dehradun")
         }
         val result = pipeline.retrieve("what was the earliest train I booked")
         assertEquals("t1", result.chunks.first().fileId)
@@ -811,7 +811,7 @@ class RetrievalPipelineIntegrationTest {
         val travelDateText = java.text.SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(travelCal.time)
 
         memory("ticket", "Screenshot_20260730_IRCTC.jpg", captured = savedCal.timeInMillis)
-        datedChunk("tc", "ticket", "IRCTC Booking Confirmation PNR 2746273926 Train 12046 Chandigarh to New Delhi Departure $travelDateText")
+        datedChunk("tc", "ticket", "IRCTC Booking Confirmation PNR 2611110003 Train 12046 Dehradun to New Delhi Departure $travelDateText")
 
         for (i in 1..3) {
             memory("chat$i", "Screenshot_chat_$i.jpg", captured = travelCal.timeInMillis)
@@ -835,8 +835,8 @@ class RetrievalPipelineIntegrationTest {
         val oldDateText = java.text.SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(oldCal.time)
         memory("gas_old", "gas_old.jpg", captured = oldCal.timeInMillis)
         memory("gas_new", "gas_new.jpg", captured = now - 5 * day)
-        datedChunk("c_old", "gas_old", "Indraprastha Gas IGL gas bill BP 5000177000 amount Rs 1,154.03 due date $oldDateText")
-        datedChunk("c_new", "gas_new", "Indraprastha Gas IGL gas bill BP 5000177000 amount Rs 842.15 due date 20 May 2026")
+        datedChunk("c_old", "gas_old", "Indraprastha Gas IGL gas bill BP 5000100001 amount Rs 1,154.03 due date $oldDateText")
+        datedChunk("c_new", "gas_new", "Indraprastha Gas IGL gas bill BP 5000100001 amount Rs 842.15 due date 20 May 2026")
 
         db.factDao().insertAll(
             listOf(
@@ -870,8 +870,8 @@ class RetrievalPipelineIntegrationTest {
         memory("flight_1", "Screenshot_20261202_223849_IndiGo.jpg", captured = now - 5 * day)
         memory("flight_2", "Screenshot_20261204_083717_IndiGo.jpg", captured = now - 3 * day)
 
-        chunk("tc_old", "train_old", "BOOKING DETAILS CDG TO NDLS 03 AUG MONDAY 2026 NOT AVAILABLE (12058) PNR 2622182317")
-        chunk("tc_new", "train_new", "KALKA SHTBDI EX (12005) PNR 2265526028 New Delhi (NDLS) Chandigarh (CDG) Sun, 25 Oct 2026")
+        chunk("tc_old", "train_old", "BOOKING DETAILS DDN TO NDLS 03 AUG MONDAY 2026 NOT AVAILABLE (12058) PNR 2611110001")
+        chunk("tc_new", "train_new", "DDN SHTBDI EX (12005) PNR 2611110002 New Delhi (NDLS) Dehradun (DDN) Sun, 25 Oct 2026")
         chunk("fc_1", "flight_1", "IndiGo My Bookings Travel Itinerary Flight 6E-2194 DEL to IXC 02 Dec 2026")
         chunk("fc_2", "flight_2", "IndiGo Boarding Pass Travel Advisory My Trips Flight 6E-5012 IXC to DEL 04 Dec 2026")
 
@@ -905,8 +905,8 @@ class RetrievalPipelineIntegrationTest {
         val octTravel = now - 40 * day
         memory("train_aug_resaved", "Screenshot_irctc_aug.jpg", captured = now)
         memory("train_oct", "Screenshot_irctc_oct.jpg", captured = now - 45 * day)
-        chunk("c_aug", "train_aug_resaved", "IRCTC Train 12058 PNR 2622182317 Chandigarh to New Delhi")
-        chunk("c_oct", "train_oct", "IRCTC Train 12005 PNR 2265526028 New Delhi to Chandigarh")
+        chunk("c_aug", "train_aug_resaved", "IRCTC Train 12058 PNR 2611110001 Dehradun to New Delhi")
+        chunk("c_oct", "train_oct", "IRCTC Train 12005 PNR 2611110002 New Delhi to Dehradun")
 
         db.factDao().insertAll(
             listOf(

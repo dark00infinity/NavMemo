@@ -85,7 +85,7 @@ Post this as the maker as soon as the launch goes live:
 
 **"Why not the Play Store?"** It's on its way there. Until then the website has the same app, signed by me, with its checksum shown; when it reaches Play, the website will say how to move over.
 
-**"Why so big a download?"** The answer model is about 2.6 GB, which is the price of running it on the phone instead of sending your screenshots to a server. It downloads over Wi-Fi only and can resume.
+**"Why so big a download?"** The answer model is about 2 GB, plus 165 MB for search, which is the price of running it on the phone instead of sending your screenshots to a server. It downloads over Wi-Fi unless you allow mobile data, and resumes if interrupted.
 
 ## On the day
 

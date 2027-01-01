@@ -21,9 +21,9 @@ class ShareRedactorTest {
     @Test
     fun `matchingBoxes maps answer values to normalized pixel rectangles`() {
         val ocr = OcrLayoutResult(
-            text = "PNR:2622182317\nFare ₹4,608.40",
+            text = "PNR:2611110001\nFare ₹4,608.40",
             lines = listOf(
-                OcrLine("PNR:2622182317", left = 100, top = 200, right = 500, bottom = 260),
+                OcrLine("PNR:2611110001", left = 100, top = 200, right = 500, bottom = 260),
                 OcrLine("Fare ₹4,608.40", left = 100, top = 400, right = 450, bottom = 460),
             ),
             width = 1000,
@@ -37,16 +37,16 @@ class ShareRedactorTest {
 
     @Test
     fun `sensitiveLines detects phones IDs and amounts and redactBitmap blacks them out`() {
-        val linePnr = OcrLine("PNR:2622182317", left = 20, top = 20, right = 80, bottom = 40)
-        val linePlain = OcrLine("Chandigarh to New Delhi", left = 20, top = 60, right = 90, bottom = 80)
-        val ocr = OcrLayoutResult("PNR:2622182317\nChandigarh to New Delhi", listOf(linePnr, linePlain), width = 100, height = 100)
+        val linePnr = OcrLine("PNR:2611110001", left = 20, top = 20, right = 80, bottom = 40)
+        val linePlain = OcrLine("Dehradun to New Delhi", left = 20, top = 60, right = 90, bottom = 80)
+        val ocr = OcrLayoutResult("PNR:2611110001\nDehradun to New Delhi", listOf(linePnr, linePlain), width = 100, height = 100)
         val fact = FactEntity(
             id = "f1",
             memoryId = "m1",
             chunkId = "",
             role = "reference_number",
             docType = "ticket",
-            valueText = "2622182317",
+            valueText = "2611110001",
             start = 0,
             end = 10,
             normalized = null,

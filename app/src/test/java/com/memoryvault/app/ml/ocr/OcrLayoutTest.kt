@@ -26,12 +26,12 @@ class OcrLayoutTest {
     @Test
     fun `orders rows top to bottom and handles slight vertical skew`() {
         val lines = listOf(
-            OcrLine("PNR: 2265526028", left = 40, top = 500, right = 300, bottom = 530),
-            OcrLine("KALKA SHTBDI EX", left = 40, top = 100, right = 450, bottom = 140),
+            OcrLine("PNR: 2611110002", left = 40, top = 500, right = 300, bottom = 530),
+            OcrLine("DDN SHTBDI EX", left = 40, top = 100, right = 450, bottom = 140),
             OcrLine("25 Oct 2026", left = 600, top = 112, right = 880, bottom = 146),
         )
         assertEquals(
-            "KALKA SHTBDI EX  25 Oct 2026\nPNR: 2265526028",
+            "DDN SHTBDI EX  25 Oct 2026\nPNR: 2611110002",
             OcrLayout.formatLines(lines),
         )
     }

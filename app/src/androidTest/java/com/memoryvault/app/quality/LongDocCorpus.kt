@@ -133,7 +133,7 @@ object LongDocs {
             mapOf(
                 1 to Special("salary", "NEFT/ORBITEX SOFTWARE PVT LTD/SALARY AUG", "N26082251903", credit = 11245000),
                 4 to Special("rent", "NEFT/ARJUN SHARMA/RENT AUG 2026", "N26082267714", debit = 1850000),
-                11 to Special("dth", "UPI/TATA PLAY DTH/8841207731/Recharge", "TP2608884120", debit = 118400),
+                11 to Special("dth", "UPI/TATA PLAY DTH/8800000001/Recharge", "TP2608800001", debit = 118400),
                 32 to Special("power", "BILLDESK/SUNRISE POWER CO/BILL PAY", "BD2608551207", debit = 341850),
                 56 to Special("card", "BILLDESK/HDFC CARD PAYMENT/CC4417", "HC2608771905", debit = 2387065),
                 60 to Special("lic", "ACH D/LIC OF INDIA/POLICY 7710294", "AC2608117720", debit = 984500),

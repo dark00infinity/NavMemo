@@ -76,8 +76,8 @@ class FactQueryEngineTest {
     fun `sums historical and latest gas bills with exact integer arithmetic`() = runTest {
         val sepMillis = 1759017600000L
         val mayMillis = 1777939200000L
-        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150004240992\nBP Number: 5000177000\n₹1,154.03 paid", sepMillis)
-        addBill("igl_may", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190003090768\nBP Number: 5000177000\n₹842.15 paid", mayMillis)
+        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150000000001\nBP Number: 5000100001\n₹1,154.03 paid", sepMillis)
+        addBill("igl_may", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190000000001\nBP Number: 5000100001\n₹842.15 paid", mayMillis)
 
         val sum = engine.answer("how much total did I pay on gas bills?")
         assertNotNull(sum)
@@ -90,8 +90,8 @@ class FactQueryEngineTest {
     fun `compares latest and previous gas bills with exact difference`() = runTest {
         val sepMillis = 1759017600000L
         val mayMillis = 1777939200000L
-        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150004240992\nBP Number: 5000177000\n₹1,154.03 paid", sepMillis)
-        addBill("igl_may", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190003090768\nBP Number: 5000177000\n₹842.15 paid", mayMillis)
+        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150000000001\nBP Number: 5000100001\n₹1,154.03 paid", sepMillis)
+        addBill("igl_may", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190000000001\nBP Number: 5000100001\n₹842.15 paid", mayMillis)
 
         val cmp = engine.answer("compare my last two gas bills")
         assertNotNull(cmp)
@@ -104,8 +104,8 @@ class FactQueryEngineTest {
     fun `counts matching train tickets accurately`() = runTest {
         val julMillis = 1785351401000L
         val octMillis = 1792774298000L
-        addBill("t1", "IRCTC BOOKING DETAILS\nPNR: 2622182317\nDeparture: 03 Aug 2026", julMillis)
-        addBill("t2", "KALKA SHTBDI EX (12005)\nPNR: 2265526028\nDeparture: 25 Oct 2026", octMillis)
+        addBill("t1", "IRCTC BOOKING DETAILS\nPNR: 2611110001\nDeparture: 03 Aug 2026", julMillis)
+        addBill("t2", "DDN SHTBDI EX (12005)\nPNR: 2611110002\nDeparture: 25 Oct 2026", octMillis)
 
         val cnt = engine.answer("how many train tickets do I have?")
         assertNotNull(cnt)
@@ -124,9 +124,9 @@ class FactQueryEngineTest {
     fun `combines mixed Rupee symbol and Rs notations and deduplicates identical receipts`() = runTest {
         val sepMillis = 1759017600000L
         val mayMillis = 1777939200000L
-        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150004240992\nBP Number: 5000177000\nRs 1,154.03 paid", sepMillis)
-        addBill("igl_may_a", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190003090768\nBP Number: 5000177000\n₹842.15 paid", mayMillis)
-        addBill("igl_may_dup", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190003090768\nBP Number: 5000177000\n₹842.15 paid", mayMillis + 1000L)
+        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150000000001\nBP Number: 5000100001\nRs 1,154.03 paid", sepMillis)
+        addBill("igl_may_a", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190000000001\nBP Number: 5000100001\n₹842.15 paid", mayMillis)
+        addBill("igl_may_dup", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190000000001\nBP Number: 5000100001\n₹842.15 paid", mayMillis + 1000L)
 
         val sum = engine.answer("how much total did I pay on gas bills?")
         assertNotNull(sum)
@@ -138,8 +138,8 @@ class FactQueryEngineTest {
     fun `filters counts by resolved period and rejects substring domain false positives`() = runTest {
         val augMillis = 1785715200000L // Aug 2026
         val octMillis = 1792886400000L // Oct 2026
-        addBill("t_aug", "IRCTC BOOKING DETAILS\nPNR: 2622182317\nDeparture: 03 Aug 2026", augMillis)
-        addBill("t_oct", "KALKA SHTBDI EX\nPNR: 2265526028\nDeparture: 25 Oct 2026", octMillis)
+        addBill("t_aug", "IRCTC BOOKING DETAILS\nPNR: 2611110001\nDeparture: 03 Aug 2026", augMillis)
+        addBill("t_oct", "DDN SHTBDI EX\nPNR: 2611110002\nDeparture: 25 Oct 2026", octMillis)
         addBill("biz_note", "Business travel expense note Bill number: 998877\n₹500.00 paid", octMillis)
 
         val octCount = engine.answer("how many train tickets in October 2026?")
@@ -152,8 +152,8 @@ class FactQueryEngineTest {
     fun `a note that mentions gas is not counted as a gas bill`() = runTest {
         val sepMillis = 1759017600000L
         val mayMillis = 1777939200000L
-        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150004240992\n₹1,154.03 paid", sepMillis)
-        addBill("igl_may", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190003090768\n₹842.15 paid", mayMillis)
+        addBill("igl_sep", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150000000001\n₹1,154.03 paid", sepMillis)
+        addBill("igl_may", "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026\nBill number: 190000000001\n₹842.15 paid", mayMillis)
         addBill("note", "Remember gas cylinder booking\nPay by Jun 10, 2026", mayMillis + 1000L)
 
         val cnt = engine.answer("how many gas bills do I have?")
@@ -188,7 +188,7 @@ class FactQueryEngineTest {
     fun `comparing two different kinds of bill is left to the normal answer path`() = runTest {
         val sepMillis = 1759017600000L
         val mayMillis = 1777939200000L
-        addBill("gas", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150004240992\nBP Number: 5000177000\n₹1,154.03 paid", sepMillis)
+        addBill("gas", "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025\nBill number: 150000000001\nBP Number: 5000100001\n₹1,154.03 paid", sepMillis)
         addBill("elec", "BSES electricity bill\nBill date: Apr 29, 2026\nBill number: 777\nAccount number: 9988\n₹842.15 paid", mayMillis)
 
         assertNull(engine.answer("compare my last two bills"))

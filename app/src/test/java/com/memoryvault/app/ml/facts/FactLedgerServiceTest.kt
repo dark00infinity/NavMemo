@@ -82,19 +82,19 @@ class FactLedgerServiceTest {
 
         ledger.indexMemory(
             "igl_sep",
-            "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025 Due date: Sep 12, 2025\nBill number: 150004240992\nBP Number: 5000177000\n₹1,154.03 paid",
+            "Indraprastha Gas (IGL)\nBill date: Aug 22, 2025 Due date: Sep 12, 2025\nBill number: 150000000001\nBP Number: 5000100001\n₹1,154.03 paid",
             sepMillis,
         )
         ledger.indexMemory(
             "igl_may",
-            "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026 Due date: May 20, 2026\nBill number: 190003090768\nBP number: 5000177000\n₹842.15 paid",
+            "Indraprastha Gas (IGL)\nBill date: Apr 29, 2026 Due date: May 20, 2026\nBill number: 190000000001\nBP number: 5000100001\n₹842.15 paid",
             mayMillis,
         )
 
         val sepFacts = db.factDao().forMemory("igl_sep")
         val mayFacts = db.factDao().forMemory("igl_may")
-        assertTrue(sepFacts.any { it.role == "account_number" && it.valueText == "5000177000" && it.validTo != null })
-        assertTrue(mayFacts.any { it.role == "account_number" && it.valueText == "5000177000" && it.validTo == null })
+        assertTrue(sepFacts.any { it.role == "account_number" && it.valueText == "5000100001" && it.validTo != null })
+        assertTrue(mayFacts.any { it.role == "account_number" && it.valueText == "5000100001" && it.validTo == null })
         assertTrue(mayFacts.any { it.role == "due_date" && it.normalized != null })
         assertEquals(listOf("igl_sep"), db.factDao().supersededOnlyMemoryIds())
     }
@@ -103,7 +103,7 @@ class FactLedgerServiceTest {
     fun `backfillMissingFacts skips memories that already have facts`() = runTest {
         val now = 1785351401000L
         insertMem("t1", now)
-        val text = "IRCTC BOOKING DETAILS\nPNR: 2622182317\nDeparture: 03 Aug 2026"
+        val text = "IRCTC BOOKING DETAILS\nPNR: 2611110001\nDeparture: 03 Aug 2026"
         val item = MemoryItem(
             id = "t1",
             filename = "ticket.jpg",
@@ -118,7 +118,7 @@ class FactLedgerServiceTest {
         )
         ledger.backfillMissingFacts(listOf(item))
         val firstFacts = db.factDao().forMemory("t1")
-        assertTrue(firstFacts.any { it.role == "reference_number" && it.valueText.contains("2622182317") })
+        assertTrue(firstFacts.any { it.role == "reference_number" && it.valueText.contains("2611110001") })
         assertNotNull(firstFacts.firstOrNull { it.role == "start_time" }?.normalized)
 
         val idsBefore = firstFacts.map { it.id }
@@ -148,7 +148,7 @@ class FactLedgerServiceTest {
     fun `recovers unprefixed GPay payment amounts near Completed or Paid markers`() = runTest {
         val now = 1777996331000L
         insertMem("gpay1", now)
-        val ocr = "Indraprastha Gas (IGL)\n842.15\nCompleted\n5 May 2026, 9:21 pm\nBill number: 190003090768"
+        val ocr = "Indraprastha Gas (IGL)\n842.15\nCompleted\n5 May 2026, 9:21 pm\nBill number: 190000000001"
         val stored = ledger.indexMemory("gpay1", ocr, now)
         val paid = stored.firstOrNull { it.role == "amount_paid" }
         assertNotNull(paid)

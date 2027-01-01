@@ -10,21 +10,21 @@ class TripParserTest {
 
     @Test
     fun `the left station of a row is where the journey starts`() {
-        assertEquals("New Delhi (NDLS)".substringBefore(" (") to "Chandigarh", route("17:15  20:30\nNew Delhi (NDLS)  Chandigarh (CDG)\nFri, 06 Nov"))
+        assertEquals("New Delhi (NDLS)".substringBefore(" (") to "Dehradun", route("17:15  20:30\nNew Delhi (NDLS)  Dehradun (DDN)\nFri, 06 Nov"))
     }
 
     @Test
     fun `text whose columns were read apart uses the boarding station, not the order`() {
-        val scrambled = "Chandigarh (CDG)\nSun, 06 Sep\n1 Adult| AC Chair car | General| CHANDIGARH - 06\nSep 2026\n21:50\nNew Delhi (NDLS)"
-        assertEquals("Chandigarh" to "New Delhi", route(scrambled))
-        val arrivalFirst = "20:30\nChandigarh (CDG)\n1 Adult | AC Chair car | General | NEW DELHI - 25\nOct 2026\nNew Delhi (NDLS)"
-        assertEquals("New Delhi" to "Chandigarh", route(arrivalFirst))
-        assertEquals("nothing says which comes first", null to null, route("Chandigarh (CDG)\n20:30\nNew Delhi (NDLS)"))
+        val scrambled = "Dehradun (DDN)\nSun, 06 Sep\n1 Adult| AC Chair car | General| DEHRADUN - 06\nSep 2026\n21:50\nNew Delhi (NDLS)"
+        assertEquals("Dehradun" to "New Delhi", route(scrambled))
+        val arrivalFirst = "20:30\nDehradun (DDN)\n1 Adult | AC Chair car | General | NEW DELHI - 25\nOct 2026\nNew Delhi (NDLS)"
+        assertEquals("New Delhi" to "Dehradun", route(arrivalFirst))
+        assertEquals("nothing says which comes first", null to null, route("Dehradun (DDN)\n20:30\nNew Delhi (NDLS)"))
     }
 
     @Test
     fun `a heading of codes is read with the names of the stations`() {
-        assertEquals("Chandigarh" to "New Delhi", route("CDG TO NDLS | 03 AUG\nNew Delhi (NDLS)\nMon, 03 Aug\nChandigarh (CDG)"))
+        assertEquals("Dehradun" to "New Delhi", route("DDN TO NDLS | 03 AUG\nNew Delhi (NDLS)\nMon, 03 Aug\nDehradun (DDN)"))
         assertEquals("Delhi" to "Bengaluru", route("IndiGo flight 6E 2194\nDEL → BLR"))
     }
 
@@ -35,7 +35,7 @@ class TripParserTest {
 
     @Test
     fun `the kind of travel is not taken from an advert`() {
-        assertEquals("train", TripParser.parse("KALKA SHTBDI EX (12005)\nYou can now book\nHotel  Bus").mode)
+        assertEquals("train", TripParser.parse("DDN SHTBDI EX (12005)\nYou can now book\nHotel  Bus").mode)
         assertEquals("flight", TripParser.parse("IndiGo boarding pass\nBus to aircraft").mode)
         assertNull(TripParser.parse("train or bus").mode)
     }
@@ -48,8 +48,8 @@ class TripParserTest {
 
     @Test
     fun `a station that lost a bracket is still a station`() {
-        assertEquals("Jaipur Jn" to "Chandigarh", route("07:47  14:45\nJaipur Jn JP)  Chandigarh (CDG)\nSat, 28 Nov"))
-        assertEquals("New Delhi" to "Chandigarh", route("New Delhi (NDLS  Chandigarh (CDG)"))
+        assertEquals("Jaipur Jn" to "Dehradun", route("07:47  14:45\nJaipur Jn JP)  Dehradun (DDN)\nSat, 28 Nov"))
+        assertEquals("New Delhi" to "Dehradun", route("New Delhi (NDLS  Dehradun (DDN)"))
     }
 
     @Test
@@ -68,8 +68,8 @@ class TripParserTest {
 
     @Test
     fun `letters that are an airport on a flight stay a station on a train`() {
-        assertEquals("CDG" to "DEL", route("IRCTC\nCDG TO DEL"))
-        assertEquals("CDG" to "Delhi", route("IndiGo flight\nCDG TO DEL"))
+        assertEquals("DDN" to "DEL", route("IRCTC\nDDN TO DEL"))
+        assertEquals("DDN" to "Delhi", route("IndiGo flight\nDDN TO DEL"))
         assertEquals(null to null, route("Exec. Anubhuti (EA)  Vistadome (EV)\nFirst (FC)"))
     }
 }

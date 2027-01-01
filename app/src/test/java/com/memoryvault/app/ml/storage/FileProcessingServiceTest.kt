@@ -524,7 +524,7 @@ class FileProcessingServiceTest {
             IndexingPacer(pauseMillis = 0),
             captioner,
         )
-        coEvery { ocr.recognizeText(any<ByteArray>()) } returns "IRCTC e-Ticket PNR 2746273926 Train 12006 Kalka Shatabdi Express"
+        coEvery { ocr.recognizeText(any<ByteArray>()) } returns "IRCTC e-Ticket PNR 2611110003 Train 12006 Dehradun Shatabdi Express"
         val id = add(MemoryType.IMAGE, ByteArray(16) { 3 })
         withVision.processFile(id)
 
@@ -591,9 +591,9 @@ class FileProcessingServiceTest {
 
     @Test
     fun `an old photo is read again once and its text is replaced by the rows`() = runTest {
-        val id = oldPhoto("Chandigarh (CDG)\n20:30\nNew Delhi (NDLS)")
+        val id = oldPhoto("Dehradun (DDN)\n20:30\nNew Delhi (NDLS)")
         val (reader, boxes) = withBoxes()
-        val rows = com.memoryvault.app.ml.ocr.OcrLayoutResult("17:15  20:30\nNew Delhi (NDLS)  Chandigarh (CDG)")
+        val rows = com.memoryvault.app.ml.ocr.OcrLayoutResult("17:15  20:30\nNew Delhi (NDLS)  Dehradun (DDN)")
         coEvery { ocr.recognizeWithLayout(any()) } returns rows
 
         reader.rereadImagesWithoutRows()
@@ -608,7 +608,7 @@ class FileProcessingServiceTest {
 
     @Test
     fun `a failed or poorer second reading leaves the old text in place`() = runTest {
-        val text = "Chandigarh (CDG) 20:30 New Delhi (NDLS)"
+        val text = "Dehradun (DDN) 20:30 New Delhi (NDLS)"
         val failing = oldPhoto(text)
         val (reader, _) = withBoxes()
         coEvery { ocr.recognizeWithLayout(any()) } throws com.memoryvault.app.core.common.error.UserFacingException(com.memoryvault.app.core.common.error.UserMessage.OCR_FAILED)
@@ -625,9 +625,9 @@ class FileProcessingServiceTest {
 
     @Test
     fun `a large library is read in bounded runs`() = runTest {
-        repeat(3) { oldPhoto("Chandigarh $it") }
+        repeat(3) { oldPhoto("Dehradun $it") }
         val (reader, _) = withBoxes()
-        coEvery { ocr.recognizeWithLayout(any()) } returns com.memoryvault.app.ml.ocr.OcrLayoutResult("Chandigarh in rows")
+        coEvery { ocr.recognizeWithLayout(any()) } returns com.memoryvault.app.ml.ocr.OcrLayoutResult("Dehradun in rows")
         assertTrue("more are waiting", reader.rereadImagesWithoutRows(maxPerRun = 2))
         coVerify(exactly = 2) { ocr.recognizeWithLayout(any()) }
         assertEquals(false, reader.rereadImagesWithoutRows(maxPerRun = 2))
@@ -636,16 +636,16 @@ class FileProcessingServiceTest {
 
     @Test
     fun `a photo edited while it is read again keeps the edit and gets another turn`() = runTest {
-        val id = oldPhoto("Chandigarh")
+        val id = oldPhoto("Dehradun")
         val (reader, _) = withBoxes()
         var edits = 0
         coEvery { ocr.recognizeWithLayout(any()) } coAnswers {
             if (edits++ == 0) repo.updateMemory(status(id).copy(userNote = "my ticket"))
-            com.memoryvault.app.ml.ocr.OcrLayoutResult("Chandigarh in rows")
+            com.memoryvault.app.ml.ocr.OcrLayoutResult("Dehradun in rows")
         }
         reader.rereadImagesWithoutRows()
-        assertEquals("my ticket" to "Chandigarh", status(id).userNote to status(id).ocrText)
+        assertEquals("my ticket" to "Dehradun", status(id).userNote to status(id).ocrText)
         reader.rereadImagesWithoutRows()
-        assertEquals("my ticket" to "Chandigarh in rows", status(id).userNote to status(id).ocrText)
+        assertEquals("my ticket" to "Dehradun in rows", status(id).userNote to status(id).ocrText)
     }
 }

@@ -93,7 +93,7 @@
     <string name="backup_failed_truncated">The file is cut short. Copy it again and retry.</string>
     <string name="action_continue">Continue</string>
     <string name="reports_send">Send answer reports</string>
-    <string name="reports_send_hint">%1$d saved on this phone. Opens a draft e-mail that you read and send yourself.</string>
+    <string name="reports_send_hint">%1$d saved on this phone. Opens a draft e-mail to the developer that you read and send yourself.</string>
     <string name="share_target_label">Save to NavMemo</string>
     <string name="share_saved">Saved to NavMemo</string>
     <string name="share_nothing">Nothing that NavMemo can read was shared</string>

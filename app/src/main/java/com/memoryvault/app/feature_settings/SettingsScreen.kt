@@ -231,7 +231,8 @@ fun SettingsScreen(navController: NavController) {
                                 val text = viewModel.reportSummary() ?: return@launch
                                 // A draft the person reads and sends (or not) in their mail app; the app sends nothing.
                                 val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
-                                    data = android.net.Uri.parse("mailto:")
+                                    data = android.net.Uri.parse("mailto:$REPORTS_EMAIL")
+                                    putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(REPORTS_EMAIL))
                                     putExtra(android.content.Intent.EXTRA_SUBJECT, "NavMemo answer reports")
                                     putExtra(android.content.Intent.EXTRA_TEXT, text)
                                 }
@@ -628,3 +629,6 @@ private fun SettingInfo(title: String, description: String) {
         )
     }
 }
+
+/** Where answer reports go: the developer's public address, also given in the privacy policy. */
+private const val REPORTS_EMAIL = "deepak02899@gmail.com"

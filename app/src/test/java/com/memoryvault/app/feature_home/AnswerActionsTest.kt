@@ -20,7 +20,7 @@ class AnswerActionsTest {
                 chunkId = "",
                 role = "phone",
                 docType = "medical",
-                valueText = "9560647599",
+                valueText = "9000000001",
                 start = 0,
                 end = 10,
                 normalized = null,
@@ -46,13 +46,13 @@ class AnswerActionsTest {
             ),
         )
         val actions = AnswerActions.fromAnswerAndFacts(
-            answer = "Your bill number is 190003090768.",
+            answer = "Your bill number is 190000000001.",
             facts = facts,
             dateResolver = resolver,
             eventTitleFallback = "IGL Gas Bill",
         )
-        assertTrue(actions.any { it is AnswerAction.DialPhone && it.phone == "9560647599" })
-        assertTrue(actions.any { it is AnswerAction.CopyCode && it.value == "190003090768" })
+        assertTrue(actions.any { it is AnswerAction.DialPhone && it.phone == "9000000001" })
+        assertTrue(actions.any { it is AnswerAction.CopyCode && it.value == "190000000001" })
         assertTrue(actions.any { it is AnswerAction.AddCalendarEvent && it.dateMillis == dueMillis })
     }
 }

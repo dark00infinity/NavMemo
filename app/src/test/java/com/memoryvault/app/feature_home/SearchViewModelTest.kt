@@ -357,7 +357,7 @@ class SearchViewModelTest {
             size = 2048L,
             localPath = "/vault/screen1",
             type = com.memoryvault.app.core.domain.model.MemoryType.IMAGE,
-            ocrText = "Electricity bill for consumer 5000177000 payable Rs 842.15 due May 20, 2026",
+            ocrText = "Electricity bill for consumer 5000100001 payable Rs 842.15 due May 20, 2026",
         )
         val unrelatedSparsePhoto = com.memoryvault.app.core.domain.model.MemoryItem(
             id = "photo_old",

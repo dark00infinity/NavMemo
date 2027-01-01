@@ -1,8 +1,8 @@
 # NavMemo privacy policy
 
-Last updated: DATE OF PUBLICATION
+Last updated: 1 January 2027
 
-NavMemo keeps your saved items and answers questions about them on your phone. This policy says what the app does with your data. It is written by the developer, CONTACT NAME; for any question write to CONTACT EMAIL.
+NavMemo keeps your saved items and answers questions about them on your phone. This policy says what the app does with your data. It is written by the developer, Deepak Singh; for any question write to [deepak02899@gmail.com](mailto:deepak02899@gmail.com).
 
 ## What stays on your phone
 
@@ -15,7 +15,7 @@ The app uses the internet only for these things:
 - **Model downloads.** The search model and the answer model are downloaded once from Hugging Face. These services see an ordinary download request, including your IP address, under their own privacy policies. No saved item or question is sent.
 - **Text recognition statistics.** The app reads text in pictures with Google's ML Kit, on the phone. ML Kit sends Google technical data about its own use: the phone's model, system version and hardware, how long recognition took, and which feature ran. It does not send your pictures or the text in them. This is described in [Google's ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
 - **Scan a document.** This feature uses Google's ML Kit document scanner through Google Play services. The module may be downloaded by Google Play services the first time it is used. The scan itself is processed on the phone.
-- **Answer reports, only if you choose.** If you report a wrong answer, the app prepares an e-mail draft that you read first. Nothing is sent unless you send it from your own mail app.
+- **Answer reports, only if you choose.** If you report a wrong answer, the app prepares an e-mail draft to the developer that you read first. Nothing is sent unless you send it from your own mail app.
 
 ## Permissions
 
