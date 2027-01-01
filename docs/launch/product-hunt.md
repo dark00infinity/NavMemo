@@ -35,15 +35,15 @@ Each release:
 
 NavMemo
 
-**Tagline** (53 of 60)
+**Tagline** (57 of 60)
 
-Ask your screenshots anything. Private, on your phone
+Save it once, ask when you forget. Private, on your phone
 
-**Description** (214 of 260)
+**Description** (307 of 500)
 
-NavMemo remembers your photos, screenshots, bills, tickets and notes, and answers questions about them with Gemma 4 running on your phone. Every answer links to its source. Encrypted, no account, no cloud. Android.
+For everyone who forgets things. Snap a photo and add a line ("spare keys: blue drawer"), write a note, or keep the screenshots you already take: tickets, bills, passwords. Later, just ask: "Where are my keys?" "When does my train leave?" NavMemo answers on your phone, with the source. Encrypted, no cloud.
 
-**Topics**: Android, Privacy, Artificial Intelligence, Productivity
+**Launch tags** (3 at most): Android, Privacy, Artificial Intelligence
 
 **Pricing**: Free
 
@@ -51,29 +51,31 @@ NavMemo remembers your photos, screenshots, bills, tickets and notes, and answer
 
 **Gallery**, in this order (1270 x 760 each):
 
-1. `gallery-1.jpg`: Ask your screenshots anything
+1. `gallery-1.jpg`: Save it once. Ask when you forget (the keys example)
 2. `gallery-2.jpg`: The right one, not just a similar one
 3. `gallery-3.jpg`: Every answer shows its source (real screen)
 4. `gallery-4.jpg`: Stays on your phone
 5. `gallery-5.jpg`: Save anything in one tap (real screen)
 
-**Video**: Product Hunt takes a YouTube link. Upload `../promo/navmemo-ad-15s.mp4` to YouTube (unlisted is fine) and paste its link.
+**Video**: Product Hunt takes a YouTube link. Upload `../promo/navmemo-ad-forget.mp4` to YouTube (unlisted is fine) and paste its link.
 
-**Makers**: you. **Links**: https://dark00infinity.github.io/NavMemo/ as the main link, plus the GitHub repository.
+**Makers**: you ("I made this"). **Links**: https://dark00infinity.github.io/NavMemo/ as the main link, plus the GitHub repository and the article https://www.furevervow.com/post.html?id=9.
 
 ## First comment
 
-Post this as the maker as soon as the launch goes live:
+Paste this in the form's "First comment" box; Product Hunt posts and pins it when the launch goes live:
 
-> Hi Product Hunt! I'm Deepak, and I built NavMemo because my phone has thousands of screenshots: train tickets, bills, Wi-Fi passwords, prescriptions, things friends sent me. I knew the thing I needed was in there, and I could never find it.
+> Hi Product Hunt! I'm Deepak, and I forget things. Where I put the spare keys, which shelf the passport went on, the Wi-Fi password at my parents' place. I'd write it down or take a screenshot, and then forget where it was among thousands of others.
 >
-> NavMemo reads the text in everything you save and lets you ask for it in plain words: "my train ticket to Jaipur", "was there an electricity bill last week?", "what's the office Wi-Fi password?". The answer comes with the screenshot it came from, so you can check it in one tap, and when something isn't saved it says so instead of making things up.
+> So I built NavMemo: a second memory that you can just ask. Snap a photo of where you put something and add a line ("spare keys: blue drawer, behind the chargers"), or write a quick note. The screenshots you already take count too: train tickets, bills, a Wi-Fi password someone sent you. Point it at your Screenshots folder and new ones are added automatically. Later, ask in plain words: "where are my keys?", "my train ticket to Jaipur", "when is the electricity bill due?". The answer comes with the photo, note or screenshot it came from, so you can check it in one tap, and if nothing matches it says so instead of guessing.
 >
-> The part I cared about most: all of it runs on your phone. The AI model (Google's Gemma 4 E2B) is downloaded once and then answers offline. Your files and the search index are encrypted with keys kept on the phone. There's no account, no cloud sync and no analytics.
+> You don't organise anything: no folders, no tags needed. Dates it finds (bill due dates, expiry dates, appointments) also show up under Due & Upcoming on the home screen, and answers with a date get an Add to Calendar button.
+>
+> Because you'll keep codes and private things in it, all of it runs on your phone. The AI model (Google's Gemma 4 E2B) is downloaded once and then answers offline. Your notes, photos and the search index are encrypted with keys kept on the phone. There's no account, no cloud sync and no analytics.
 >
 > What it needs today: Android 10 or newer, a 64-bit phone with about 6 GB of RAM for the AI answers, and about 3 GB free for the one-time model download. Search works on smaller phones too; only the written answers need the model.
 >
-> I'd really like to know where it gets things wrong. Try a question you'd actually ask about your own screenshots and tell me what happened.
+> I'd really like to know where it gets things wrong. Save a few things you always forget (or let it read your screenshots), ask about them a week later, and tell me what happened.
 
 ## Replies to have ready
 
@@ -85,7 +87,7 @@ Post this as the maker as soon as the launch goes live:
 
 **"Why not the Play Store?"** It's on its way there. Until then the website has the same app, signed by me, with its checksum shown; when it reaches Play, the website will say how to move over.
 
-**"Why so big a download?"** The answer model is about 2 GB, plus 165 MB for search, which is the price of running it on the phone instead of sending your screenshots to a server. It downloads over Wi-Fi unless you allow mobile data, and resumes if interrupted.
+**"Why so big a download?"** The answer model is about 2 GB, plus 165 MB for search, which is the price of running it on the phone instead of sending your notes and photos to a server. It downloads over Wi-Fi unless you allow mobile data, and resumes if interrupted.
 
 ## On the day
 

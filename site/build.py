@@ -22,7 +22,7 @@ ASSETS = [
     "docs/screenshots/01-home.png",
     "docs/screenshots/03-answer.png",
     "docs/screenshots/04-viewer.png",
-    "docs/promo/navmemo-ad-15s.mp4",
+    "docs/promo/navmemo-ad-forget.mp4",
     "docs/launch/gallery-1.jpg",
 ]
 
@@ -70,7 +70,7 @@ def main() -> None:
         shutil.copy2(SITE / name, OUT / name)
     for asset in ASSETS:
         shutil.copy2(ROOT / asset, OUT / "assets" / Path(asset).name)
-    poster(ROOT / "docs/promo/navmemo-ad-15s.mp4", OUT / "assets/poster.jpg")
+    poster(ROOT / "docs/promo/navmemo-ad-forget.mp4", OUT / "assets/poster.jpg")
     (OUT / "privacy.html").write_text(privacy_page(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     print(f"Built {OUT}")

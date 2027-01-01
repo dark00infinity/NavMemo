@@ -1,14 +1,18 @@
 # NavMemo
 
-An Android app that remembers things for you. Save photos, screenshots, files and short notes, then find them later by asking in plain language: *"was there an electricity bill last week?"* or *"who is my friend Aman?"*
+**Save it once. Ask when you forget.**
+
+An Android app for people who forget things. Snap a photo of where you put the keys and add a line (*"spare keys, blue drawer behind the chargers"*), write a quick note, or just keep the screenshots you already take: train tickets, bills, Wi-Fi passwords. Weeks later, ask in plain words: *"where are my keys?"*, *"my train ticket to Jaipur"*, *"when is the electricity bill due?"*. NavMemo answers with the note or picture it came from, and if nothing matches it says so instead of guessing. There is nothing to file or tag.
+
+Because you will keep codes and private things in it, everything runs on your phone, including the AI model that writes the answers.
 
 Everything is stored encrypted on your phone: your files with AES-256-GCM, and the searchable text, notes and search vectors in a SQLCipher (AES-256) database. The keys are random, made on your phone and kept in the Android Keystore; they are not tied to your fingerprint, and nothing is backed up to the cloud. There is no account, no cloud sync and no analytics.
 
 <p align="center">
-  <a href="docs/promo/navmemo-ad-15s.mp4"><img src="docs/promo/navmemo-ad-15s.gif" width="280" alt="15-second ad: a pile of screenshots, the question 'my train ticket to jaipur', and the answer with the ticket it came from" /></a>
+  <a href="docs/promo/navmemo-ad-forget.mp4"><img src="docs/promo/navmemo-ad-forget.gif" width="280" alt="15-second ad: a note about the spare keys is saved, and three weeks later the question 'where are my keys?' is answered with that note" /></a>
 </p>
 
-<p align="center"><em><a href="docs/promo/navmemo-ad-15s.mp4">Watch the 15-second ad with sound</a> or <a href="docs/promo/navmemo-ad.mp4">the 30-second one</a>. The ads use sample data.</em></p>
+<p align="center"><em><a href="docs/promo/navmemo-ad-forget.mp4">Watch the 15-second ad with sound</a>, or the older ones about <a href="docs/promo/navmemo-ad-15s.mp4">finding a ticket</a> and <a href="docs/promo/navmemo-ad.mp4">a 30-second tour</a>. The ads use sample data.</em></p>
 
 <p align="center">
   <img src="docs/screenshots/01-home.png" width="23%" alt="Home: search box and tiles to add a photo, scan, file or note" />
@@ -21,6 +25,7 @@ Everything is stored encrypted on your phone: your files with AES-256-GCM, and t
 
 ## Features
 
+- **Save it once, ask later.** Snap a photo of the thing and add a line about it, or just type a note the way you would say it. No folders or tags; ask for it in your own words whenever you forget.
 - **Ask or search.** One box does both: keyword search, and natural-language questions answered from your own saved items with sources.
 - **Reads your photos and PDFs.** Text in photos, screenshots and PDF pages is extracted on-device (ML Kit OCR) so bills, receipts and notes become searchable.
 - **Write a note.** Type a note straight into the app; it is saved, encrypted and searchable like everything else.
