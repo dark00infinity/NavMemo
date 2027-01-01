@@ -4,6 +4,7 @@ Images, the ad and the policy are taken from docs/, so the repository keeps one 
 Run from the repository root: python site/build.py  (needs: pip install markdown)
 To look at it before the policy is filled in: python site/build.py --preview
 """
+import hashlib
 import html
 import re
 import shutil
@@ -30,6 +31,11 @@ ASSETS = [
 PLACEHOLDERS = ["CONTACT NAME", "CONTACT EMAIL", "DATE OF PUBLICATION"]
 
 
+def css_version() -> str:
+    """A short hash of the stylesheet, added to its links so browsers load a changed one instead of a cached copy."""
+    return hashlib.sha256((SITE / "style.css").read_bytes()).hexdigest()[:10]
+
+
 def privacy_page() -> str:
     text = (ROOT / "docs/privacy_policy.md").read_text(encoding="utf-8")
     missing = [p for p in PLACEHOLDERS if p in text]
@@ -44,7 +50,7 @@ def privacy_page() -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <link rel="icon" href="assets/icon-512.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v={css_version()}">
 </head>
 <body>
 <header class="wrap top"><a class="brand" href="./"><img src="assets/icon-512.png" alt="" width="48" height="48">NavMemo</a></header>
@@ -66,8 +72,10 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "assets").mkdir(parents=True)
-    for name in ("index.html", "style.css"):
-        shutil.copy2(SITE / name, OUT / name)
+    shutil.copy2(SITE / "style.css", OUT / "style.css")
+    page = (SITE / "index.html").read_text(encoding="utf-8")
+    page = page.replace('href="style.css"', f'href="style.css?v={css_version()}"')
+    (OUT / "index.html").write_text(page, encoding="utf-8", newline="")
     for asset in ASSETS:
         shutil.copy2(ROOT / asset, OUT / "assets" / Path(asset).name)
     poster(ROOT / "docs/promo/navmemo-ad-forget.mp4", OUT / "assets/poster.jpg")

@@ -96,5 +96,8 @@ details p { margin: 12px 0 2px; }
 .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; }
 .ph-badge { display: inline-block; }
 .ph-badge img { display: block; }
-.coffee { display: inline-flex; align-items: center; height: 54px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 14px; background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); font-weight: 800; font-size: 17px; text-decoration: none; color: var(--ink); transition: transform .08s, box-shadow .08s; }
-.coffee:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.coffee { display: inline-flex; align-items: center; gap: 12px; box-sizing: border-box; width: 250px; height: 54px; padding: 0 14px; border: 1px solid #C9A227; border-radius: 10px; background: #fff; text-decoration: none; color: var(--ink); font-family: "Helvetica Neue", Arial, sans-serif; }
+.coffee .cup { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--yellow); font-size: 18px; }
+.coffee small { display: block; font-size: 9px; font-weight: 700; letter-spacing: .4px; color: #8A6D0B; }
+.coffee strong { display: block; font-size: 20px; line-height: 1.1; color: var(--ink); }
+.coffee:hover { background: #FFFBEA; }
