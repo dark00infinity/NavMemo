@@ -235,3 +235,7 @@ This is an early version, tested on a Galaxy S24 (SM-S921B, Android 16) and on e
 - Model downloads are checked against a pinned SHA-256, but the model comes from a third-party Hugging Face repository.
 - The quality sets only contain short items (the longest chunk in them is 153 characters), so they cannot show how search behaves on long documents. Long chunks were found on 3 November 2026 to be rejected by the embedder (about 1,500 characters of prose, or 1,100 to 1,250 of a bill) and are now embedded from their beginning; sizing chunks to the limit is task P4.1.
 - The test harness uses the small bundled embedder unless it is given `-e embedder models/embedding_gemma.task`; a run without it looks 5 to 10 points worse than the app really is.
+
+## Licence
+
+© 2027 Deepak Singh. All rights reserved. The source is public so anyone can check what the app does with their data; it is not licensed for reuse, modification or redistribution. To ask about using it, write to deepak02899@gmail.com.
