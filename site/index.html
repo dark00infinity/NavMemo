@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NavMemo: ask your screenshots anything, privately</title>
+<meta name="description" content="NavMemo remembers your photos, screenshots, bills, tickets and notes, and answers questions about them with an AI model that runs on your phone. Encrypted, no account, no cloud. Android.">
+<meta property="og:title" content="NavMemo: ask your screenshots anything">
+<meta property="og:description" content="A private AI memory for your photos, bills, tickets and notes. Runs on your phone.">
+<meta property="og:image" content="https://dark00infinity.github.io/NavMemo/assets/gallery-1.jpg">
+<meta property="og:url" content="https://dark00infinity.github.io/NavMemo/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="assets/icon-512.png" alt="" width="48" height="48">NavMemo</a>
+  <nav><a href="#install">Install</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="https://github.com/dark00infinity/NavMemo">GitHub</a></nav>
+</header>
+
+<main>
+<section class="wrap hero">
+  <div>
+    <h1>Ask your screenshots anything.</h1>
+    <p class="lead">NavMemo remembers your photos, screenshots, bills, tickets and notes. Ask for one in plain words and get the answer with the screenshot it came from. Everything runs on your phone.</p>
+    <div class="cta">
+      <a class="btn yellow" id="download" href="https://github.com/dark00infinity/NavMemo/releases/latest">Download for Android</a>
+      <a class="btn" href="#install">How to install</a>
+    </div>
+    <p class="meta" id="release-meta">Free. Android 10 or newer, 64-bit phone.</p>
+  </div>
+  <video class="phone" src="assets/navmemo-ad-15s.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline controls aria-label="15-second video of NavMemo finding a train ticket"></video>
+</section>
+
+<section class="wrap features">
+  <article class="card blue">
+    <h2>Just ask</h2>
+    <p>"My train ticket to Jaipur." "Was there an electricity bill last week?" "What's the office Wi-Fi password?" One box searches and answers.</p>
+  </article>
+  <article class="card green">
+    <h2>See the source</h2>
+    <p>Every answer links to the exact screenshot or file, with the matching text highlighted. If something isn't saved, NavMemo says so instead of guessing.</p>
+  </article>
+  <article class="card yellow">
+    <h2>The right one</h2>
+    <p>Twenty tickets look alike. NavMemo reads where each one goes and when, so it finds the one you mean, not just a similar one.</p>
+  </article>
+  <article class="card red">
+    <h2>Save anything</h2>
+    <p>Photos, screenshots, document scans, PDFs and notes. Text in pictures is read on the phone, and folders such as Screenshots can be added automatically.</p>
+  </article>
+</section>
+
+<section class="wrap shots" aria-label="Screens">
+  <figure><img src="assets/01-home.png" alt="Home screen with the search box and tiles for Photo, Scan, File and Note" loading="lazy"><figcaption>Save in one tap</figcaption></figure>
+  <figure><img src="assets/03-answer.png" alt="An answer to 'office wifi password' with the note it came from" loading="lazy"><figcaption>Answer with its source</figcaption></figure>
+  <figure><img src="assets/04-viewer.png" alt="A saved receipt with Edit, Share and Delete" loading="lazy"><figcaption>Everything you saved</figcaption></figure>
+  <p class="note">Real screens on a Galaxy S24, with test data.</p>
+</section>
+
+<section class="dark" id="privacy">
+  <div class="wrap">
+    <h2 class="big">Stays on your phone.</h2>
+    <ul class="pills">
+      <li class="yellow">Files and search index encrypted, keys kept on the phone</li>
+      <li class="blue">No account, no cloud sync, no analytics</li>
+      <li class="green">Gemma 4 answers offline</li>
+    </ul>
+    <p>After installing, NavMemo downloads its AI models once (about 2.6 GB, Wi-Fi only). From then on your items, questions and answers never leave the phone. Google's ML Kit, which reads text in pictures, sends Google technical data about its own use, not your pictures or their text. <a href="privacy.html">Read the privacy policy</a>.</p>
+  </div>
+</section>
+
+<section class="wrap" id="install">
+  <h2 class="big">Install</h2>
+  <ol class="steps">
+    <li><b>Download</b> the APK with the button above, on your Android phone.</li>
+    <li><b>Open it.</b> Android asks to allow installing apps from your browser or Files app; allow it for this install.</li>
+    <li><b>Install</b>, open NavMemo, and let it download its AI models over Wi-Fi.</li>
+    <li><b>Save a few screenshots</b> and ask about them.</li>
+  </ol>
+  <div class="card req">
+    <h3>What your phone needs</h3>
+    <ul>
+      <li>Android 10 or newer on a 64-bit ARM phone</li>
+      <li>About 6 GB of RAM for the written answers; on phones with less, search still works</li>
+      <li>About 3 GB free for the one-time model download</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap" id="faq">
+  <h2 class="big">Questions</h2>
+  <details><summary>Why an APK and not the Play Store?</summary><p>NavMemo is on its way to Google Play. Until then this page has the same app, built and signed by the developer. Each release on GitHub lists the file's SHA-256 checksum, so you can check the download is the one published.</p></details>
+  <details><summary>How do I get updates?</summary><p>Download the new APK from this page and install it over the old one; your saved items stay. When NavMemo reaches Google Play, this page will say how to move over. Settings &rsaquo; Export vault makes a backup file you can keep anytime.</p></details>
+  <details><summary>Does anything leave my phone?</summary><p>Your files, the text read from them, your questions and the answers don't. The app goes online to download its models once, and for the optional document scanner, which Google Play services provides. The <a href="privacy.html">privacy policy</a> lists every case.</p></details>
+  <details><summary>How accurate is it?</summary><p>It is good at finding the right item and quoting from it. The AI model is small enough to run on a phone, so it can word an answer badly or misread a photo; that is why the source is always one tap away. "Report this answer" prepares an e-mail you can send to help fix it.</p></details>
+  <details><summary>Is there an iPhone version?</summary><p>Not yet. NavMemo is Android only for now.</p></details>
+</section>
+</main>
+
+<footer class="wrap foot">
+  <span>NavMemo, your memories within reach.</span>
+  <span><a href="privacy.html">Privacy</a> &middot; <a href="https://github.com/dark00infinity/NavMemo">GitHub</a> &middot; <a href="https://github.com/dark00infinity/NavMemo/releases">All releases</a></span>
+</footer>
+
+<script>
+// The button points at the latest release page; with the GitHub API it links the APK itself and shows its version and size.
+(async () => {
+  try {
+    const r = await fetch('https://api.github.com/repos/dark00infinity/NavMemo/releases/latest', {headers: {Accept: 'application/vnd.github+json'}});
+    if (!r.ok) return;
+    const release = await r.json();
+    const apk = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.apk'));
+    if (!apk) return;
+    document.getElementById('download').href = apk.browser_download_url;
+    const mb = (apk.size / 1048576).toFixed(0);
+    const date = new Date(release.published_at).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+    const meta = document.getElementById('release-meta');
+    meta.textContent = `Free. Version ${release.tag_name.replace(/^v/, '')}, ${mb} MB, ${date}. Android 10 or newer, 64-bit phone.`;
+    if (apk.digest) {
+      const sum = document.createElement('code');
+      sum.textContent = apk.digest.replace(/^sha256:/, 'SHA-256 ');
+      meta.append(document.createElement('br'), sum);
+    }
+  } catch (_) { /* the link to the release page stays */ }
+})();
+</script>
+</body>
+</html>

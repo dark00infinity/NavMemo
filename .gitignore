@@ -21,3 +21,6 @@ reports/device-runs/sets.log
 
 # Python caches of the research scripts
 __pycache__/
+
+# GitHub Pages build output (python site/build.py)
+_site/
