@@ -92,3 +92,6 @@ details p { margin: 12px 0 2px; }
   .shots img { max-width: 300px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.ph-badge { display: inline-block; margin-top: 14px; }
+.ph-badge img { display: block; }
