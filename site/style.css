@@ -93,5 +93,8 @@ details p { margin: 12px 0 2px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-.ph-badge { display: inline-block; margin-top: 14px; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; }
+.ph-badge { display: inline-block; }
 .ph-badge img { display: block; }
+.coffee { display: inline-flex; align-items: center; height: 54px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 14px; background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); font-weight: 800; font-size: 17px; text-decoration: none; color: var(--ink); transition: transform .08s, box-shadow .08s; }
+.coffee:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
